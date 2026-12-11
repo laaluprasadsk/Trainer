@@ -1,11 +1,11 @@
 import { slotInstant } from "@/lib/booking-domain";
 import { api, body, text } from "@/lib/http";
-import { requireUser } from "@/lib/auth";
+import { rateLimit, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { changeBooking } from "@/lib/bookings";
 export const GET = api(async () => {
   const u = await requireUser();
-  const bookings = await prisma.booking.findMany({
+  const rows = await prisma.booking.findMany({
     where:
       u.role === "ADMIN"
         ? {}
@@ -24,6 +24,12 @@ export const GET = api(async () => {
     orderBy: { createdAt: "desc" },
     take: 500,
   });
+  // The session code proves the client is present, so only the client sees it.
+  const bookings = rows.map(({ sessionOtp, ...rest }) =>
+    u.role === "CLIENT" && ["CONFIRMED", "IN_PROGRESS"].includes(rest.status)
+      ? { ...rest, sessionOtp }
+      : rest,
+  );
   const scope =
     u.role === "ADMIN"
       ? {}
@@ -85,10 +91,13 @@ export const PATCH = api(async (req) => {
   const u = await requireUser();
   const b = await body(req);
   const action = text(b.action, "Action");
+  const id = text(b.id, "Booking");
+  if (action === "START") await rateLimit(`session-otp:${id}`, 5);
   return changeBooking(
     u,
-    text(b.id, "Booking"),
+    id,
     action,
     action === "RESCHEDULE" ? text(b.slotId, "Replacement slot") : undefined,
+    action === "START" ? text(b.otp, "Session code", 4) : undefined,
   );
 }, true);

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { slotInstant } from "@/lib/booking-domain";
+import { newSessionOtp } from "@/lib/bookings";
 import { PrintReceiptButton } from "@/components/PrintReceiptButton";
 import { Navbar } from "@/components/layout/Navbar";
 
@@ -27,6 +28,18 @@ export default async function BookingDetailPage({
       })
     : null;
   if (!booking) notFound();
+  // Bookings confirmed before session codes existed get one on first view.
+  if (booking.status === "CONFIRMED" && !booking.sessionOtp) {
+    await prisma.booking.updateMany({
+      where: { id: booking.id, sessionOtp: null },
+      data: { sessionOtp: newSessionOtp() },
+    });
+    const fresh = await prisma.booking.findUnique({
+      where: { id: booking.id },
+      select: { sessionOtp: true },
+    });
+    booking.sessionOtp = fresh?.sessionOtp ?? null;
+  }
   const query = await searchParams;
   const start = slotInstant(booking.slot.slotDate, booking.slot.startTime);
   const end = slotInstant(booking.slot.slotDate, booking.slot.endTime);
@@ -68,6 +81,35 @@ export default async function BookingDetailPage({
               The trainer has been notified and this slot is no longer available
               to other clients.
             </p>
+          </div>
+        )}
+        {booking.status === "CONFIRMED" && booking.sessionOtp && (
+          <section
+            aria-labelledby="session-code"
+            className="mb-6 rounded-2xl border border-emerald-400/60 bg-gradient-to-br from-emerald-50 to-lime-50 p-6 text-center print:hidden"
+          >
+            <p
+              id="session-code"
+              className="text-xs font-bold tracking-[0.2em] text-emerald-800"
+            >
+              SESSION START CODE
+            </p>
+            <p className="mt-3 font-mono text-5xl font-black tracking-[0.4em] text-emerald-950">
+              {booking.sessionOtp}
+            </p>
+            <p className="mx-auto mt-3 max-w-md text-sm text-emerald-900">
+              Share this code with your trainer only when you meet in person.
+              They enter it to start the session. Never share it over phone or
+              chat before the session.
+            </p>
+          </section>
+        )}
+        {booking.status === "IN_PROGRESS" && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl border border-sky-300 bg-sky-50 p-5 text-sky-950"
+          >
+            Your trainer verified your code. Session in progress.
           </div>
         )}
         <section className="panel">
