@@ -18,6 +18,7 @@ type Booking = {
   trainerPayout: string;
   createdAt: string;
   expiresAt: string | null;
+  sessionOtp?: string | null;
   slot: { slotDate: string; startTime: string; endTime: string };
   trainer: { id: string; firstName: string; lastName: string; slug: string };
   client: { firstName: string; lastName: string };
@@ -46,6 +47,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState("");
+  const [otp, setOtp] = useState<Record<string, string>>({});
   const [cancel, setCancel] = useState("");
   const [review, setReview] = useState("");
   const [reschedule, setReschedule] = useState("");
@@ -76,7 +78,9 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
       setMessage(
         action === "COMPLETE"
           ? "Session completed."
-          : action === "RESCHEDULE"
+          : action === "START"
+            ? "Code verified. Session started."
+            : action === "RESCHEDULE"
             ? "Booking rescheduled."
             : "Booking cancelled.",
       );
@@ -267,6 +271,39 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                       </button>
                     )}
                   {trainer && b.status === "CONFIRMED" && (
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        action(b.id, "START", { otp: otp[b.id] || "" });
+                      }}
+                    >
+                      <label className="sr-only" htmlFor={`otp-${b.id}`}>
+                        Client session code
+                      </label>
+                      <input
+                        id={`otp-${b.id}`}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="\d{4}"
+                        maxLength={4}
+                        required
+                        placeholder="0000"
+                        className="w-24 rounded-[10px] border border-slate-300 bg-white px-3 py-2.5 text-center font-mono tracking-[0.3em]"
+                        value={otp[b.id] || ""}
+                        onChange={(e) =>
+                          setOtp({
+                            ...otp,
+                            [b.id]: e.target.value.replace(/\D/g, ""),
+                          })
+                        }
+                      />
+                      <button disabled={busy === b.id} className="button">
+                        Start session
+                      </button>
+                    </form>
+                  )}
+                  {trainer && b.status === "IN_PROGRESS" && (
                     <button
                       disabled={busy === b.id}
                       className="button"
@@ -274,6 +311,14 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                     >
                       Mark completed
                     </button>
+                  )}
+                  {!trainer && b.status === "CONFIRMED" && b.sessionOtp && (
+                    <span className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+                      Session code:{" "}
+                      <span className="font-mono tracking-widest">
+                        {b.sessionOtp}
+                      </span>
+                    </span>
                   )}
                   {!trainer && b.status === "CONFIRMED" && (
                     <button

@@ -2,7 +2,7 @@ import Razorpay from "razorpay";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./prisma";
 import { assert } from "./http";
-import { trainerLock, notifyBooking } from "./bookings";
+import { trainerLock, notifyBooking, newSessionOtp } from "./bookings";
 import { slotInstant } from "./booking-domain";
 export function gateway() {
   assert(
@@ -83,7 +83,7 @@ export async function capturePayment(p: {
     if (valid) {
       await tx.booking.update({
         where: { id: b.id },
-        data: { status: "CONFIRMED" },
+        data: { status: "CONFIRMED", sessionOtp: newSessionOtp() },
       });
       await tx.availabilitySlot.update({
         where: { id: b.slotId },
