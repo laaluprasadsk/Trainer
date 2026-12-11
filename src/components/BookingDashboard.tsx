@@ -81,8 +81,8 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
           : action === "START"
             ? "Code verified. Session started."
             : action === "RESCHEDULE"
-            ? "Booking rescheduled."
-            : "Booking cancelled.",
+              ? "Booking rescheduled."
+              : "Booking cancelled.",
       );
       setCancel("");
       setReschedule("");

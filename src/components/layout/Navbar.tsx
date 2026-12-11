@@ -5,7 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 export function Navbar() {
   const { user, logout } = useAuth();
   return (
-    <header className="border-b border-slate-200 bg-white sticky top-0 z-30">
+    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 text-slate-900 backdrop-blur-xl">
       <nav
         aria-label="Main navigation"
         className="max-w-7xl mx-auto px-4 sm:px-8 min-h-20 flex flex-wrap items-center justify-between gap-3 py-4"
