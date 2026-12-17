@@ -96,7 +96,7 @@ export function Notice({
   return error || message ? (
     <p
       role={error ? "alert" : "status"}
-      className={`rounded-xl border p-4 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}
+      className={`rounded-xl border p-4 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-rubber/15 bg-chalk text-rubber"}`}
     >
       {error || message}
     </p>
@@ -156,13 +156,13 @@ export function Avatar({
       alt={alt}
       width={size}
       height={size}
-      className="shrink-0 rounded-full object-cover ring-2 ring-[#c6ff00]/70"
+      className="shrink-0 rounded-full object-cover ring-2 ring-bolt/70"
       style={{ width: size, height: size }}
     />
   ) : (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-full bg-[#c6ff00] font-black text-[#050807]"
+      className="grid shrink-0 place-items-center rounded-full bg-bolt font-black text-rubber"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {initials(name) || "T"}
@@ -205,7 +205,7 @@ export function Shell({
         <aside className="hidden w-64 shrink-0 lg:block">
           <div className="sticky top-28 space-y-4">
             {user && (
-              <div className="overflow-hidden rounded-3xl bg-[#050807] p-5 text-white shadow-xl shadow-emerald-950/10">
+              <div className="overflow-hidden rounded-3xl bg-rubber p-5 text-white shadow-xl shadow-rubber/10">
                 <div className="flex items-center gap-3">
                   <Avatar name={user.name} src={user.avatarUrl} />
                   <div className="min-w-0">
@@ -217,7 +217,7 @@ export function Shell({
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {user.verified ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#c6ff00] px-2.5 py-1 text-[11px] font-bold text-[#050807]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-bolt px-2.5 py-1 text-[11px] font-bold text-rubber">
                       <BadgeCheck className="h-3.5 w-3.5" /> Verified
                     </span>
                   ) : (
@@ -233,7 +233,7 @@ export function Shell({
             )}
             <nav
               aria-label="Dashboard"
-              className="rounded-3xl border border-slate-200 bg-white p-2"
+              className="rounded-3xl border border-rubber/10 bg-white p-2"
             >
               {items.map(({ href, label, icon: Icon }) => (
                 <Link
@@ -244,12 +244,12 @@ export function Shell({
                     !open(href) ? "opacity-50 " : ""
                   }${
                     active(href)
-                      ? "bg-[#050807] text-white"
-                      : "text-slate-600 hover:bg-emerald-50 hover:text-slate-900"
+                      ? "bg-rubber text-white"
+                      : "text-steel hover:bg-chalk hover:text-rubber"
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 ${active(href) ? "text-[#c6ff00]" : ""}`}
+                    className={`h-4 w-4 ${active(href) ? "text-bolt" : ""}`}
                   />
                   <span className="flex-1">{label}</span>
                   {!open(href) && <Lock className="h-3.5 w-3.5" />}
@@ -270,8 +270,8 @@ export function Shell({
                 aria-current={active(href) ? "page" : undefined}
                 className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold ${
                   active(href)
-                    ? "border-[#050807] bg-[#050807] text-white"
-                    : "border-slate-200 bg-white text-slate-600"
+                    ? "border-rubber bg-rubber text-white"
+                    : "border-rubber/10 bg-white text-steel"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -296,11 +296,10 @@ export function Shell({
           )}
           <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="eyebrow">YOUR TRAINRR SPACE</p>
-              <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
+              <h1 className="text-5xl font-black sm:text-6xl">
                 {title}
               </h1>
-              {subtitle && <p className="mt-2 text-slate-600">{subtitle}</p>}
+              {subtitle && <p className="mt-2 text-steel">{subtitle}</p>}
             </div>
             {actions}
           </header>
@@ -343,12 +342,12 @@ function gateCopy(status?: string | null) {
 }
 function EmailGate({ email }: { email?: string }) {
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-[#050807] p-8 text-white sm:p-10">
-      <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#c6ff00]/15 blur-3xl" />
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#c6ff00] text-[#050807]">
+    <section className="relative overflow-hidden rounded-3xl bg-rubber p-8 text-white sm:p-10">
+      <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-bolt/15 blur-3xl" />
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-bolt text-rubber">
         <MailCheck className="h-7 w-7" />
       </span>
-      <h2 className="mt-6 max-w-xl text-2xl font-black tracking-tight sm:text-3xl">
+      <h2 className="mt-6 max-w-xl text-3xl font-extrabold sm:text-4xl">
         Confirm your email to continue
       </h2>
       <p className="mt-3 max-w-xl text-white/70">
@@ -358,7 +357,7 @@ function EmailGate({ email }: { email?: string }) {
       </p>
       <Link
         href="/verify-account"
-        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#c6ff00] px-5 py-3 text-sm font-black text-[#050807]"
+        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-bolt px-5 py-3 text-sm font-black text-rubber"
       >
         Verify email <ArrowRight className="h-4 w-4" />
       </Link>
@@ -374,16 +373,16 @@ function TrainerGate({ status }: { status?: string | null }) {
     { label: "Dashboard unlocked", done: false },
   ];
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-[#050807] p-8 text-white sm:p-10">
-      <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#c6ff00]/15 blur-3xl" />
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#c6ff00] text-[#050807]">
+    <section className="relative overflow-hidden rounded-3xl bg-rubber p-8 text-white sm:p-10">
+      <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-bolt/15 blur-3xl" />
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-bolt text-rubber">
         {status === "PENDING" ? (
           <Clock className="h-7 w-7" />
         ) : (
           <FileCheck2 className="h-7 w-7" />
         )}
       </span>
-      <h2 className="mt-6 max-w-xl text-2xl font-black tracking-tight sm:text-3xl">
+      <h2 className="mt-6 max-w-xl text-3xl font-extrabold sm:text-4xl">
         {copy.title}
       </h2>
       <p className="mt-3 max-w-xl text-white/70">{copy.body}</p>
@@ -392,12 +391,12 @@ function TrainerGate({ status }: { status?: string | null }) {
           <li
             key={s.label}
             className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold ring-1 ${
-              s.done ? "bg-[#c6ff00]/10 ring-[#c6ff00]/40" : "ring-white/15"
+              s.done ? "bg-bolt/10 ring-bolt/40" : "ring-white/15"
             }`}
           >
             <span
               className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${
-                s.done ? "bg-[#c6ff00] text-[#050807]" : "bg-white/10"
+                s.done ? "bg-bolt text-rubber" : "bg-white/10"
               }`}
             >
               {s.done ? <Check className="h-4 w-4" /> : i + 1}
@@ -408,7 +407,7 @@ function TrainerGate({ status }: { status?: string | null }) {
       </ol>
       <Link
         href="/dashboard/profile"
-        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#c6ff00] px-5 py-3 text-sm font-black text-[#050807]"
+        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-bolt px-5 py-3 text-sm font-black text-rubber"
       >
         {copy.cta} <ArrowRight className="h-4 w-4" />
       </Link>
@@ -418,7 +417,7 @@ function TrainerGate({ status }: { status?: string | null }) {
 function TrainerApplicationBanner({ status }: { status?: string | null }) {
   const copy = gateCopy(status);
   return (
-    <div className="mb-6 flex items-start gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+    <div className="mb-6 flex items-start gap-4 rounded-2xl border border-rubber/15 bg-chalk p-4 text-sm text-rubber">
       {status === "PENDING" ? (
         <Clock className="mt-0.5 h-5 w-5 shrink-0" />
       ) : (
@@ -426,7 +425,7 @@ function TrainerApplicationBanner({ status }: { status?: string | null }) {
       )}
       <div>
         <p className="font-bold">{copy.title}</p>
-        <p className="mt-1 text-emerald-900/80">
+        <p className="mt-1 text-rubber">
           {status === "PENDING"
             ? "You can still add more documents below while you wait."
             : "Scroll to the Certification hub below. Add each certificate and your ID as separate documents, with title, issuer and issue date, then press Save profile."}
@@ -443,9 +442,9 @@ export function Empty({
   icon?: LucideIcon;
 }) {
   return (
-    <div className="panel flex flex-col items-center py-14 text-center text-slate-500">
+    <div className="panel flex flex-col items-center py-14 text-center text-steel">
       {Icon && (
-        <span className="mb-5 grid h-16 w-16 place-items-center rounded-3xl bg-[#050807] text-[#c6ff00] shadow-lg shadow-emerald-950/10">
+        <span className="mb-5 grid h-16 w-16 place-items-center rounded-3xl bg-rubber text-bolt shadow-lg shadow-rubber/10">
           <Icon className="h-7 w-7" />
         </span>
       )}
@@ -465,7 +464,7 @@ export function Metrics({ items }: { items: Record<string, string | number> }) {
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-28 animate-pulse rounded-3xl bg-slate-200/60"
+            className="h-28 animate-pulse rounded-3xl bg-chalk-deep"
           />
         ))}
       </div>
@@ -486,22 +485,22 @@ export function Metrics({ items }: { items: Record<string, string | number> }) {
             key={rawLabel}
             className={`relative min-w-0 overflow-hidden rounded-3xl p-5 ${
               hero
-                ? "bg-[#050807] text-white"
-                : "border border-slate-200 bg-white"
+                ? "bg-rubber text-white"
+                : "border border-rubber/10 bg-white"
             }`}
           >
             {hero && (
-              <span className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#c6ff00]/25 blur-2xl" />
+              <span className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-bolt/25 blur-2xl" />
             )}
             <p
-              className={`text-xs font-bold uppercase tracking-wider ${hero ? "text-white/60" : "text-slate-500"}`}
+              className={`text-sm font-semibold ${hero ? "text-white/60" : "text-steel"}`}
             >
               {label}
             </p>
             <p
               className={`mt-3 break-words font-black tracking-tight ${
                 typeof shown === "number" || inr ? "text-3xl" : "text-lg"
-              } ${hero ? "text-[#c6ff00]" : ""}`}
+              } ${hero ? "text-bolt" : ""}`}
             >
               {shown}
             </p>

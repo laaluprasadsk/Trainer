@@ -49,8 +49,8 @@ export default function Page() {
         <div className="grid md:grid-cols-2 gap-5">
           {data.data.roster.map((r) => (
             <article className="panel" key={r.client.id}>
-              <h2 className="text-xl font-bold">{r.client.name}</h2>
-              <p className="text-sm text-slate-500 mt-2">
+              <h2 className="text-3xl font-extrabold">{r.client.name}</h2>
+              <p className="text-sm text-steel mt-2">
                 {r.pastSessionCount} completed · {r.upcomingSessionCount}{" "}
                 upcoming
               </p>

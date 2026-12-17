@@ -1,3 +1,11 @@
+import {
+  bookingStatus,
+  clock,
+  modeLabel,
+  paymentStatus,
+  properName,
+  slotDay,
+} from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { currentUser } from "@/lib/auth";
@@ -74,9 +82,9 @@ export default async function BookingDetailPage({
         {query.confirmed === "1" && booking.status === "CONFIRMED" && (
           <div
             role="status"
-            className="mb-6 rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-emerald-950"
+            className="mb-6 rounded-2xl border border-rubber/15 bg-chalk p-5 text-rubber"
           >
-            <h1 className="text-2xl font-bold">Your session is confirmed.</h1>
+            <h1 className="text-5xl font-black">Your session is confirmed.</h1>
             <p className="mt-2">
               The trainer has been notified and this slot is no longer available
               to other clients.
@@ -86,18 +94,18 @@ export default async function BookingDetailPage({
         {booking.status === "CONFIRMED" && booking.sessionOtp && (
           <section
             aria-labelledby="session-code"
-            className="mb-6 rounded-2xl border border-emerald-400/60 bg-gradient-to-br from-emerald-50 to-lime-50 p-6 text-center print:hidden"
+            className="mb-6 rounded-2xl border border-bolt/50 bg-white p-6 text-center print:hidden"
           >
             <p
               id="session-code"
-              className="text-xs font-bold tracking-[0.2em] text-emerald-800"
+              className="text-xs font-bold tracking-[0.2em] text-plate-green"
             >
               SESSION START CODE
             </p>
-            <p className="mt-3 font-mono text-5xl font-black tracking-[0.4em] text-emerald-950">
+            <p className="mt-3 font-mono text-5xl font-black tracking-[0.4em] text-rubber">
               {booking.sessionOtp}
             </p>
-            <p className="mx-auto mt-3 max-w-md text-sm text-emerald-900">
+            <p className="mx-auto mt-3 max-w-md text-sm text-rubber">
               Share this code with your trainer only when you meet in person.
               They enter it to start the session. Never share it over phone or
               chat before the session.
@@ -107,26 +115,26 @@ export default async function BookingDetailPage({
         {booking.status === "IN_PROGRESS" && (
           <div
             role="status"
-            className="mb-6 rounded-2xl border border-sky-300 bg-sky-50 p-5 text-sky-950"
+            className="mb-6 rounded-2xl bg-plate-blue p-5 font-semibold text-white"
           >
             Your trainer verified your code. Session in progress.
           </div>
         )}
         <section className="panel">
-          <p className="eyebrow">BOOKING DETAILS</p>
-          <h1 className="text-3xl font-bold">
-            {booking.trainer.firstName} {booking.trainer.lastName}
+          <p className="text-sm text-steel">Session with</p>
+          <h1 className="mt-1 text-5xl font-black">
+            {properName(`${booking.trainer.firstName} ${booking.trainer.lastName}`)}
           </h1>
           <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
             <dt className="font-semibold">Booking ID</dt>
             <dd className="break-all">{booking.id}</dd>
             <dt className="font-semibold">Status</dt>
-            <dd>{booking.status.replaceAll("_", " ")}</dd>
+            <dd>{bookingStatus(booking.status)}</dd>
             <dt className="font-semibold">Date</dt>
-            <dd>{booking.slot.slotDate.toISOString().slice(0, 10)}</dd>
+            <dd>{slotDay(booking.slot.slotDate)}</dd>
             <dt className="font-semibold">Time</dt>
             <dd>
-              {booking.slot.startTime}–{booking.slot.endTime} Asia/Kolkata
+              {clock(booking.slot.startTime)} to {clock(booking.slot.endTime)} IST
             </dd>
             <dt className="font-semibold">Duration</dt>
             <dd>
@@ -134,14 +142,14 @@ export default async function BookingDetailPage({
             </dd>
             <dt className="font-semibold">Method / venue</dt>
             <dd>
-              {booking.locationType.replaceAll("_", " ")}
+              {modeLabel(booking.locationType)}
               {booking.addressText ? ` · ${booking.addressText}` : ""}
             </dd>
             <dt className="font-semibold">Final price</dt>
             <dd>{money(booking.totalAmount.toString())}</dd>
             <dt className="font-semibold">Payment</dt>
             <dd>
-              {booking.payment?.status.replaceAll("_", " ") || "Not initiated"}
+              {paymentStatus(booking.payment?.status)}
             </dd>
             {booking.payment?.gatewayPaymentId && (
               <>
@@ -171,7 +179,7 @@ export default async function BookingDetailPage({
             </a>
             <PrintReceiptButton />
           </div>
-          <p className="mt-6 text-xs text-slate-500">
+          <p className="mt-6 text-xs text-steel">
             Cancellation requests are subject to the policy shown before
             checkout.{" "}
             <Link className="underline" href="/cancellation-refunds">

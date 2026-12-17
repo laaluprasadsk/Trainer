@@ -960,16 +960,16 @@ try {
       `/trainers?location=${encodeURIComponent("Whitefield, Bengaluru")}&specialization=Yoga&maxPrice=800&sort=price-asc`,
   );
   check(
-    (await page.getByLabel("Location").inputValue()) ===
+    (await page.getByLabel("Area").inputValue()) ===
       "Whitefield, Bengaluru" &&
-      (await page.getByLabel("Specialization").inputValue()) === "Yoga" &&
-      (await page.getByLabel("Maximum hourly price (₹)").inputValue()) ===
+      (await page.getByLabel("Goal").inputValue()) === "Yoga" &&
+      (await page.getByLabel("Max price per hour (₹)").inputValue()) ===
         "800" &&
-      (await page.getByLabel("Sort results").inputValue()) === "price-asc",
+      (await page.getByLabel("Sort by").inputValue()) === "price-asc",
     "trainer directory hydrates controls from URL filters",
   );
-  await page.getByLabel("Location").selectOption("");
-  await page.getByRole("button", { name: "Apply filters" }).click();
+  await page.getByLabel("Area").selectOption("");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.waitForURL(
     (url) =>
       url.searchParams.get("specialization") === "Yoga" &&
@@ -981,7 +981,7 @@ try {
   );
   await page.goBack();
   check(
-    (await page.getByLabel("Location").inputValue()) ===
+    (await page.getByLabel("Area").inputValue()) ===
       "Whitefield, Bengaluru",
     "browser back restores trainer filters",
   );
@@ -1096,12 +1096,12 @@ try {
   );
   await page.goto(origin + `/trainers/${trainer.slug}`);
   const bookingMain = page.getByRole("main").last();
-  await bookingMain.getByLabel("Choose a date").selectOption(uiDate);
+  await bookingMain.locator(`[data-date="${uiDate}"]`).click();
   await bookingMain
-    .getByRole("button", { name: "12:00–13:00", exact: true })
+    .getByRole("button", { name: "12:00 pm", exact: true })
     .click();
   await bookingMain
-    .getByRole("button", { name: "Review & pay securely" })
+    .getByRole("button", { name: "Pay securely", exact: true })
     .click();
   await page
     .getByRole("status")

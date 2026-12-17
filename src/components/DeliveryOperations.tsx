@@ -20,7 +20,7 @@ export default function DeliveryOperations() {
   const [success, setSuccess] = useState("");
   return (
     <section className="my-6 space-y-4 rounded-xl border bg-white p-5">
-      <h2 className="text-xl font-semibold">Production operations</h2>
+      <h2 className="text-3xl font-extrabold">Production operations</h2>
       <Notice
         error={error || settings.error || messages.error}
         message={success}

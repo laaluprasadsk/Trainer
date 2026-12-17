@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { SITE_URL } from "@/lib/site";
 import { Figtree } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -22,10 +23,34 @@ const display = localFont({
   fallback: ["Impact", "Arial Narrow", "sans-serif"],
 });
 
+const DESCRIPTION =
+  "Book verified personal trainers for 1-on-1 sessions at home, at the gym, in the park or online in Bengaluru.";
+
 export const metadata: Metadata = {
-  title: "Trainrr | Book Certified Personal Trainers Near You",
-  description:
-    "On-demand certified personal trainers for 1-on-1 home and gym sessions in Bengaluru.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Trainrr | Book verified personal trainers in Bengaluru",
+    template: "%s | Trainrr",
+  },
+  description: DESCRIPTION,
+  applicationName: "Trainrr",
+  openGraph: {
+    type: "website",
+    siteName: "Trainrr",
+    locale: "en_IN",
+    url: "/",
+    title: "Trainrr | Book verified personal trainers in Bengaluru",
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Trainrr | Book verified personal trainers in Bengaluru",
+    description: DESCRIPTION,
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#edefe8",
 };
 
 export default function RootLayout({

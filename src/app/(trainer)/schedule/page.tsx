@@ -1,4 +1,5 @@
 "use client";
+import { clock, humanize, slotDay } from "@/lib/format";
 import { FormEvent, useState } from "react";
 import {
   Shell,
@@ -117,7 +118,7 @@ export default function Page() {
         <button disabled={busy} className="button self-end">
           Publish slots
         </button>
-        <p className="text-sm text-slate-500 sm:col-span-2">
+        <p className="text-sm text-steel sm:col-span-2">
           Add separate windows for morning and evening. Block individual slots
           for breaks or unavailable days. Reserved slots cannot be edited.
         </p>
@@ -128,11 +129,11 @@ export default function Page() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.slots.map((s) => (
             <article className="panel" key={s.id}>
-              <p className="font-bold">{s.slotDate.slice(0, 10)}</p>
+              <p className="font-bold">{slotDay(s.slotDate)}</p>
               <p className="mt-2">
-                {s.startTime}–{s.endTime}
+                {clock(s.startTime)} to {clock(s.endTime)}
               </p>
-              <span className="badge mt-3">{s.status}</span>
+              <span className="badge mt-3">{humanize(s.status)}</span>
               {["AVAILABLE", "BLOCKED"].includes(s.status) && (
                 <>
                   {" "}

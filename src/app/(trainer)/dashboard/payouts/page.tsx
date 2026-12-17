@@ -72,16 +72,16 @@ function PayoutCard({ data, reload }: { data: Data; reload: () => void }) {
     <section className="panel mb-6">
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div>
-          <p className="text-sm font-semibold text-slate-500">Your payout</p>
+          <p className="text-sm font-semibold text-steel">Your payout</p>
           {data.payoutPerHour != null ? (
             <p className="mt-1 text-4xl font-black tracking-tight">
               {money(data.payoutPerHour)}
-              <span className="ml-2 text-base font-semibold text-slate-500">per hour of session</span>
+              <span className="ml-2 text-base font-semibold text-steel">per hour of session</span>
             </p>
           ) : (
             <p className="mt-1 text-xl font-bold">Being set by the Trainrr team</p>
           )}
-          <p className="mt-2 max-w-lg text-sm text-slate-500">
+          <p className="mt-2 max-w-lg text-sm text-steel">
             This is what you receive for every hour you train, paid after the session is completed.
             Changes apply to bookings made after the change.
           </p>
@@ -107,7 +107,7 @@ function PayoutCard({ data, reload }: { data: Data; reload: () => void }) {
       )}
 
       {open && (
-        <div className="mt-5 grid gap-4 rounded-xl border border-slate-200 p-4 sm:grid-cols-[12rem_1fr]">
+        <div className="mt-5 grid gap-4 rounded-xl border border-rubber/10 p-4 sm:grid-cols-[12rem_1fr]">
           <label className="field">
             Payout you want (₹ per hour)
             <input
@@ -168,7 +168,7 @@ export default function Page() {
                     <p className="font-bold">
                       {p.booking.client.firstName} {p.booking.client.lastName}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-steel">
                       {p.booking.slot.slotDate.slice(0, 10)} · {p.booking.slot.startTime}–
                       {p.booking.slot.endTime} IST
                     </p>

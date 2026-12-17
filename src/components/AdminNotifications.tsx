@@ -9,9 +9,9 @@ export function AdminNotifications() {
   return (
     <section className="panel mb-6">
       <div className="flex flex-wrap justify-between gap-3">
-        <h2 className="font-bold">Notifications & support</h2>
+        <h2 className="text-2xl font-extrabold">Notifications & support</h2>
         <button
-          className="text-emerald-700 text-sm"
+          className="text-plate-green text-sm"
           onClick={async () => {
             try {
               await request("/api/notifications", "PATCH", {});

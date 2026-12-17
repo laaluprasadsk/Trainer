@@ -95,21 +95,20 @@ export function AuthForm({
   return (
     <>
       <Navbar />
-      <main className="max-w-lg mx-auto px-5 py-16">
-        <p className="eyebrow">MAKE TIME FOR YOURSELF</p>
-        <h1 className="text-4xl font-bold mb-3">
-          {mode === "register"
-            ? "Your next chapter."
-            : mode === "login"
-              ? "Welcome back."
-              : mode === "forgot"
-                ? "Forgot password?"
-                : "Set a new password."}
-        </h1>
-        <p className="text-slate-500 mb-8">
-          A stronger routine starts with the right support.
-        </p>
-        <form onSubmit={submit} className="panel space-y-5">
+      <main className="mx-auto grid max-w-7xl gap-10 px-4 pb-24 pt-10 sm:px-8 lg:grid-cols-[1fr_minmax(0,520px)] lg:items-start lg:gap-16 lg:pt-16">
+        <aside className="relative overflow-hidden rounded-[32px] bg-rubber p-8 text-chalk sm:p-10 lg:sticky lg:top-28 lg:min-h-[560px]">
+          <span aria-hidden className="absolute -right-20 -top-24 h-48 w-48 rounded-full bg-plate-red lg:-right-14 lg:-top-16 lg:h-56 lg:w-56" />
+          <span aria-hidden className="absolute -bottom-20 -left-10 hidden h-52 w-52 rounded-full bg-plate-blue lg:block" />
+          <span aria-hidden className="absolute bottom-16 right-10 hidden h-20 w-20 rounded-full bg-plate-yellow lg:block" />
+          <h1 className="relative max-w-md text-[clamp(3rem,7vw,5.5rem)]">
+            {COPY[mode].title}
+          </h1>
+          <p className="relative mt-5 max-w-sm text-chalk/70">
+            {COPY[mode].body}
+          </p>
+        </aside>
+        <div>
+        <form onSubmit={submit} className="panel space-y-5 p-6 sm:p-8">
           <Notice error={error} message={message} />
           {mode === "register" && (
             <>
@@ -206,17 +205,17 @@ export function AuthForm({
                       onClick={() => setRole(value)}
                       className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
                         role === value
-                          ? "border-[#050807] bg-[#050807] text-white"
-                          : "border-slate-200 bg-white hover:border-slate-400"
+                          ? "border-rubber bg-rubber text-chalk"
+                          : "border-rubber/10 bg-white hover:border-rubber/40"
                       }`}
                     >
                       <Icon
-                        className={`mt-0.5 h-5 w-5 shrink-0 ${role === value ? "text-[#c6ff00]" : "text-slate-500"}`}
+                        className={`mt-0.5 h-5 w-5 shrink-0 ${role === value ? "text-bolt" : "text-steel"}`}
                       />
                       <span>
                         <span className="block text-sm font-bold">{title}</span>
                         <span
-                          className={`block text-xs ${role === value ? "text-white/60" : "text-slate-500"}`}
+                          className={`block text-xs ${role === value ? "text-white/60" : "text-steel"}`}
                         >
                           {hint}
                         </span>
@@ -225,7 +224,7 @@ export function AuthForm({
                   ))}
                 </div>
                 {role === "TRAINER" && (
-                  <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
+                  <p className="mt-3 rounded-xl bg-chalk p-3 text-xs text-rubber">
                     Next you&apos;ll upload your certificates and ID. Your
                     trainer dashboard unlocks once our team approves them.
                   </p>
@@ -267,7 +266,7 @@ export function AuthForm({
                   </button>
                 </span>
                 {mode !== "login" && (
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-steel">
                     Use 12 to 128 characters.
                   </span>
                 )}
@@ -303,7 +302,7 @@ export function AuthForm({
             </>
           )}
           {mode === "register" && (
-            <p className="text-xs leading-5 text-slate-500">
+            <p className="text-xs leading-5 text-steel">
               By creating an account, you agree to the{" "}
               <Link className="underline" href="/terms">
                 Terms of Service
@@ -326,16 +325,36 @@ export function AuthForm({
                     ? "Send reset link"
                     : "Reset password"}
           </button>
-          <div className="flex flex-wrap justify-between text-sm gap-4">
-            <Link href={mode === "register" ? "/login" : "/register"}>
+          <div className="flex flex-wrap justify-between gap-4 text-sm font-semibold text-steel">
+            <Link className="hover:text-rubber" href={mode === "register" ? "/login" : "/register"}>
               {mode === "register"
                 ? "Already a member? Sign in"
                 : "Create an account"}
             </Link>
-            <Link href="/forgot-password">Forgot password?</Link>
+            <Link className="hover:text-rubber" href="/forgot-password">Forgot password?</Link>
           </div>
         </form>
+        </div>
       </main>
     </>
   );
 }
+
+const COPY = {
+  login: {
+    title: "Welcome back.",
+    body: "Sign in to see your sessions, codes and bookings.",
+  },
+  register: {
+    title: "Start strong.",
+    body: "One account to book verified trainers, or to coach on your own hours.",
+  },
+  forgot: {
+    title: "Forgot password?",
+    body: "Enter your email and we'll send you a secure reset link.",
+  },
+  reset: {
+    title: "New password.",
+    body: "Choose a strong password you don't use anywhere else.",
+  },
+} as const;

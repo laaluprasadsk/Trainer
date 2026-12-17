@@ -1,4 +1,5 @@
 "use client";
+import { bookingStatus, humanize, paymentStatus } from "@/lib/format";
 import DeliveryOperations from "@/components/DeliveryOperations";
 import { AdminNotifications } from "@/components/AdminNotifications";
 import { PayoutEditor } from "@/components/PayoutEditor";
@@ -199,14 +200,17 @@ export default function Page() {
                 <article className="panel" key={u.id}>
                   <div className="flex flex-wrap justify-between gap-4">
                     <div>
-                      <h2 className="text-xl font-bold">
+                      <h2 className="text-3xl font-extrabold">
                         {p?.firstName} {p?.lastName}
                       </h2>
-                      <p className="text-sm text-slate-500 break-all mt-2">
+                      <p className="text-sm text-steel break-all mt-2">
                         {u.email} · {u.phoneNumber}
                       </p>
                       <span className="badge mt-3">
-                        {u.status} {u.trainerProfile?.verificationStatus}
+                        {humanize(u.status)}
+                        {u.trainerProfile?.verificationStatus
+                          ? ` · ${humanize(u.trainerProfile.verificationStatus)}`
+                          : ""}
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2 items-start">
@@ -254,7 +258,7 @@ export default function Page() {
                   {u.trainerProfile && (
                     <>
                       <p className="text-sm mt-4">{u.trainerProfile.bio}</p>
-                      <p className="text-sm text-slate-500 mt-2">
+                      <p className="text-sm text-steel mt-2">
                         {u.trainerProfile.homeLocationName} ·{" "}
                         {u.trainerProfile.yearsExperience} years ·{" "}
                         {money(u.trainerProfile.hourlyRate)} / hour
@@ -280,7 +284,7 @@ export default function Page() {
                               {c.documentUrl.startsWith("/api/uploads/") && (
                                 <a
                                   href={c.documentUrl}
-                                  className="text-emerald-700 underline ml-3"
+                                  className="text-plate-green underline ml-3"
                                 >
                                   Download credential for review
                                 </a>
@@ -321,21 +325,21 @@ export default function Page() {
             .map((b) => (
               <article className="panel" key={b.id}>
                 <div className="flex flex-wrap justify-between gap-4">
-                  <h2 className="font-bold">
+                  <h2 className="text-2xl font-extrabold">
                     {b.client.firstName} {b.client.lastName} →{" "}
                     {b.trainer.firstName} {b.trainer.lastName}
                   </h2>
-                  <span className="badge">{b.status}</span>
+                  <span className="badge">{bookingStatus(b.status)}</span>
                 </div>
                 <p className="mt-2 text-sm">
                   {b.slot.slotDate.slice(0, 10)} · {b.slot.startTime} IST ·{" "}
                   {money(b.totalAmount)}
                 </p>
-                <p className="text-xs text-slate-500 mt-2 break-all">{b.id}</p>
+                <p className="text-xs text-steel mt-2 break-all">{b.id}</p>
                 {b.payment && (
                   <div className="text-sm mt-3">
                     <p>
-                      {b.payment.status} · Gross {money(b.payment.grossAmount)}{" "}
+                      {paymentStatus(b.payment.status)} · Gross {money(b.payment.grossAmount)}{" "}
                       · Fee {money(b.payment.platformFee)} · Trainer{" "}
                       {money(b.payment.trainerAmount)}
                     </p>

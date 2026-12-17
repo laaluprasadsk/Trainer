@@ -40,7 +40,7 @@ export function PayoutEditor({
   const valid = value !== "" && amount >= 0 && amount <= price;
 
   return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+    <div className="mt-4 rounded-xl border border-rubber/10 bg-chalk p-4 text-sm">
       <div className="flex flex-wrap items-end gap-3">
         <label className="field min-w-[12rem] flex-1">
           Trainer payout per hour (₹)
@@ -62,7 +62,7 @@ export function PayoutEditor({
           Save payout
         </button>
       </div>
-      <p className="mt-2 text-slate-500">
+      <p className="mt-2 text-steel">
         Session price {money(hourlyRate)} per hour.
         {valid && ` Trainrr keeps ${money(price - amount)} per hour.`}
         {!payoutPerHour && " Until you set this, the platform default split is used."} Only you see

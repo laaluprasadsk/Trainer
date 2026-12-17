@@ -13,17 +13,17 @@ export default function SecurityPage() {
       subtitle="Change your password and keep your account safe."
     >
       {isLoading ? (
-        <div className="panel h-72 animate-pulse bg-slate-100" />
+        <div className="panel h-72 animate-pulse bg-chalk" />
       ) : user ? (
         <>
           <PasswordSecurity />
           {user.role !== "ADMIN" && <DeleteAccount />}
         </>
       ) : (
-        <div className="panel text-slate-600">
+        <div className="panel text-steel">
           <Link
             href="/login?next=/security"
-            className="font-bold text-slate-900 underline"
+            className="font-bold text-rubber underline"
           >
             Sign in
           </Link>{" "}

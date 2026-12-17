@@ -125,7 +125,7 @@ export default function VerificationPage() {
           }
         />
         {loading && !data && (
-          <div className="h-48 animate-pulse rounded-3xl bg-slate-200/60" />
+          <div className="h-48 animate-pulse rounded-3xl bg-chalk-deep" />
         )}
         {data && (
           <>
@@ -135,15 +135,15 @@ export default function VerificationPage() {
                   key={s.label}
                   className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold ${
                     s.done
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                      : "border-slate-200 bg-white text-slate-500"
+                      ? "border-rubber/15 bg-chalk text-rubber"
+                      : "border-rubber/10 bg-white text-steel"
                   }`}
                 >
                   <span
                     className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${
                       s.done
-                        ? "bg-emerald-600 text-white"
-                        : "bg-slate-100 text-slate-500"
+                        ? "bg-rubber text-white"
+                        : "bg-chalk text-steel"
                     }`}
                   >
                     {s.done ? <Check className="h-4 w-4" /> : i + 1}
@@ -153,12 +153,12 @@ export default function VerificationPage() {
               ))}
             </ol>
             {allDone ? (
-              <section className="relative overflow-hidden rounded-3xl bg-[#050807] p-8 text-white sm:p-10">
-                <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#c6ff00]/20 blur-3xl" />
-                <span className="grid h-16 w-16 place-items-center rounded-2xl bg-[#c6ff00] text-[#050807]">
+              <section className="relative overflow-hidden rounded-3xl bg-rubber p-8 text-white sm:p-10">
+                <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-bolt/20 blur-3xl" />
+                <span className="grid h-16 w-16 place-items-center rounded-2xl bg-bolt text-rubber">
                   <BadgeCheck className="h-9 w-9" />
                 </span>
-                <h2 className="mt-6 text-3xl font-black tracking-tight">
+                <h2 className="mt-6 text-3xl font-extrabold ">
                   You&apos;re verified.
                 </h2>
                 <p className="mt-2 max-w-md text-white/70">
@@ -173,7 +173,7 @@ export default function VerificationPage() {
                         ? "/dashboard/profile"
                         : "/trainers"
                     }
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#c6ff00] px-5 py-3 text-sm font-black text-[#050807]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-bolt px-5 py-3 text-sm font-black text-rubber"
                   >
                     {user?.role === "TRAINER"
                       ? "Upload certificates"
@@ -190,15 +190,15 @@ export default function VerificationPage() {
               </section>
             ) : null}
             <section className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="rounded-3xl border border-rubber/10 bg-white p-6">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-chalk text-plate-green">
                     <Mail className="h-5 w-5" />
                   </span>
                   <StatusPill done={emailDone} />
                 </div>
-                <h2 className="mt-4 font-bold">Email address</h2>
-                <p className="mt-1 break-all text-sm text-slate-500">
+                <h2 className="text-2xl mt-4 font-extrabold">Email address</h2>
+                <p className="mt-1 break-all text-sm text-steel">
                   {data.email}
                 </p>
                 {!emailDone && (
@@ -210,28 +210,28 @@ export default function VerificationPage() {
                     >
                       <Send className="h-4 w-4" /> Send verification email
                     </button>
-                    <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                    <p className="mt-3 flex items-center gap-2 text-xs text-steel">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-rubber" />
                       Tap the link on any device. This page updates by itself.
                     </p>
                   </>
                 )}
               </div>
-              <div className="rounded-3xl border border-slate-200 bg-white p-6">
+              <div className="rounded-3xl border border-rubber/10 bg-white p-6">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-chalk text-plate-green">
                     <Smartphone className="h-5 w-5" />
                   </span>
                   {data.phoneRequired ? (
                     <StatusPill done={!!data.phoneVerified} />
                   ) : (
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">
+                    <span className="rounded-full bg-chalk px-2.5 py-1 text-[11px] font-bold text-steel">
                       Not needed yet
                     </span>
                   )}
                 </div>
-                <h2 className="mt-4 font-bold">Mobile number</h2>
-                <p className="mt-1 text-sm text-slate-500">{data.phone}</p>
+                <h2 className="text-2xl mt-4 font-extrabold">Mobile number</h2>
+                <p className="mt-1 text-sm text-steel">{data.phone}</p>
                 {data.phoneRequired && !data.phoneVerified && (
                   <div className="mt-5 space-y-3">
                     <button
@@ -244,7 +244,7 @@ export default function VerificationPage() {
                     <input
                       aria-label="Six-digit code"
                       placeholder="••••••"
-                      className="block w-full rounded-xl border border-slate-300 p-3 text-center font-mono text-lg tracking-[0.5em]"
+                      className="block w-full rounded-xl border border-rubber/15 p-3 text-center font-mono text-lg tracking-[0.5em]"
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       maxLength={6}
@@ -264,14 +264,14 @@ export default function VerificationPage() {
                   </div>
                 )}
                 {!data.phoneRequired && (
-                  <p className="mt-5 text-xs text-slate-500">
+                  <p className="mt-5 text-xs text-steel">
                     We use your number for session reminders. SMS verification
                     switches on later.
                   </p>
                 )}
               </div>
             </section>
-            <p className="flex items-center gap-2 text-xs text-slate-500">
+            <p className="flex items-center gap-2 text-xs text-steel">
               <Lock className="h-3.5 w-3.5" /> Links expire in 30 minutes and
               work once. Never share them with anyone.
             </p>
@@ -283,7 +283,7 @@ export default function VerificationPage() {
 }
 function StatusPill({ done }: { done: boolean }) {
   return done ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+    <span className="inline-flex items-center gap-1 rounded-full bg-chalk-deep px-2.5 py-1 text-[11px] font-bold text-plate-green">
       <Check className="h-3.5 w-3.5" /> Verified
     </span>
   ) : (

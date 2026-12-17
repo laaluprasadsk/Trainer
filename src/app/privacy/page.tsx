@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { PolicyPage } from "@/components/PolicyPage";
+
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "What information Trainrr collects and how it is used.",
+};
 
 export default function PrivacyPage() {
   return (
     <PolicyPage
       title="Privacy Policy"
-      intro="This draft summarizes the information Trainrr currently processes to operate accounts, trainer discovery, bookings, support, and safety features."
+      intro="This page explains the information Trainrr processes to operate accounts, trainer discovery, bookings, support, and safety features."
       sections={[
         {
           title: "Information collected",

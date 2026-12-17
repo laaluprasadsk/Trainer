@@ -1,4 +1,5 @@
 "use client";
+import { humanize } from "@/lib/format";
 
 import {
   ChangeEvent,
@@ -87,7 +88,7 @@ const initialProfile: TrainerProfile = {
 
 function statusClasses(status: CertificateStatus) {
   if (status === "APPROVED")
-    return "bg-emerald-950 text-emerald-400 border-emerald-800";
+    return "bg-rubber text-bolt border-chalk/15";
   if (status === "REJECTED") return "bg-rose-950 text-rose-400 border-rose-800";
   return "bg-amber-950 text-amber-400 border-amber-800";
 }
@@ -267,7 +268,7 @@ export default function TrainerProfilePage() {
   if (loading)
     return (
       <Shell title="Profile & documents">
-        <div className="h-72 animate-pulse rounded-3xl bg-slate-200/60" />
+        <div className="h-72 animate-pulse rounded-3xl bg-chalk-deep" />
       </Shell>
     );
 
@@ -277,28 +278,28 @@ export default function TrainerProfilePage() {
       subtitle="Your public coaching profile, certificates for approval, and sign-in security."
     >
       <AvatarUpload />
-      <div className="mb-6 rounded-3xl bg-neutral-950 p-4 text-neutral-100 md:p-8">
+      <div className="mb-6 rounded-3xl bg-rubber p-4 text-chalk md:p-8">
         <form onSubmit={save} className="mx-auto max-w-6xl space-y-7">
-          <header className="flex flex-col justify-between gap-4 border-b border-neutral-800 pb-6 sm:flex-row sm:items-center">
+          <header className="flex flex-col justify-between gap-4 border-b border-chalk/15 pb-6 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
               <Link
                 href="/dashboard"
-                className="rounded-xl border border-neutral-800 bg-neutral-900 p-2 text-neutral-400 hover:text-white"
+                className="rounded-xl border border-chalk/15 bg-rubber p-2 text-chalk/65 hover:text-white"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Link>
               <div>
-                <h1 className="text-2xl font-bold text-white">
+                <h1 className="text-5xl font-black text-white">
                   Trainer profile
                 </h1>
-                <p className="mt-1 text-sm text-neutral-400">
+                <p className="mt-1 text-sm text-chalk/65">
                   Control how clients discover and book you.
                 </p>
               </div>
             </div>
             <button
               disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-neutral-950 hover:bg-emerald-400 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-rubber px-4 py-2.5 text-sm font-bold text-rubber hover:bg-bolt disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
               {saving ? "Saving…" : "Save profile"}
@@ -310,13 +311,13 @@ export default function TrainerProfilePage() {
             </p>
           )}
           {message && (
-            <p className="rounded-xl border border-emerald-900 bg-emerald-950/50 p-3 text-sm text-emerald-300">
+            <p className="rounded-xl border border-chalk/15 bg-rubber p-3 text-sm text-bolt">
               {message}
             </p>
           )}
           <section className="grid gap-6 lg:grid-cols-3">
-            <div className="space-y-5 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 lg:col-span-2">
-              <h2 className="font-bold text-white">
+            <div className="space-y-5 rounded-2xl border border-chalk/15 bg-rubber p-5 lg:col-span-2">
+              <h2 className="text-2xl font-extrabold text-white">
                 Personal & professional details
               </h2>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -326,7 +327,7 @@ export default function TrainerProfilePage() {
                 ].map(({ key, label }) => (
                   <label
                     key={key}
-                    className="text-xs font-medium text-neutral-400"
+                    className="text-xs font-medium text-chalk/65"
                   >
                     {label}
                     <input
@@ -335,11 +336,11 @@ export default function TrainerProfilePage() {
                       onChange={(e) =>
                         update(key as "firstName" | "lastName", e.target.value)
                       }
-                      className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                      className="mt-1.5 w-full rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                     />
                   </label>
                 ))}
-                <label className="text-xs font-medium text-neutral-400">
+                <label className="text-xs font-medium text-chalk/65">
                   Experience (years)
                   <input
                     min="0"
@@ -349,21 +350,21 @@ export default function TrainerProfilePage() {
                     onChange={(e) =>
                       update("yearsExperience", Number(e.target.value))
                     }
-                    className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="mt-1.5 w-full rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   />
                 </label>
-                <div className="text-xs font-medium text-neutral-400">
+                <div className="text-xs font-medium text-chalk/65">
                   Session price (set by Trainrr)
-                  <div className="mt-1.5 flex items-center justify-between rounded-xl border border-[#c6ff00]/30 bg-[#c6ff00]/5 px-3 py-2.5">
-                    <span className="text-lg font-black text-[#c6ff00]">
+                  <div className="mt-1.5 flex items-center justify-between rounded-xl border border-bolt/30 bg-bolt/5 px-3 py-2.5">
+                    <span className="text-lg font-black text-bolt">
                       ₹{price.total.toLocaleString("en-IN")}
                     </span>
-                    <span className="text-[11px] text-neutral-400">
+                    <span className="text-[11px] text-chalk/65">
                       per session
                     </span>
                   </div>
                 </div>
-                <p className="rounded-xl bg-neutral-950 p-3 text-[11px] leading-5 text-neutral-400 sm:col-span-2">
+                <p className="rounded-xl bg-rubber p-3 text-[11px] leading-5 text-chalk/65 sm:col-span-2">
                   ₹{price.base.toLocaleString("en-IN")} for {price.tier}{" "}
                   experience + ₹{price.bonus} for {approvedCerts} approved
                   certificate{approvedCerts === 1 ? "" : "s"} (₹{CERT_BONUS}{" "}
@@ -371,19 +372,19 @@ export default function TrainerProfilePage() {
                   certificates approved to raise your price.
                 </p>
               </div>
-              <label className="block text-xs font-medium text-neutral-400">
+              <label className="block text-xs font-medium text-chalk/65">
                 Training philosophy / bio
                 <textarea
                   value={profile.bio}
                   maxLength={2000}
                   onChange={(e) => update("bio", e.target.value)}
                   rows={4}
-                  className="mt-1.5 w-full resize-y rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                  className="mt-1.5 w-full resize-y rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                 />
               </label>
             </div>
-            <aside className="rounded-2xl border border-emerald-900/80 bg-emerald-950/20 p-5">
-              <ShieldCheck className="h-6 w-6 text-emerald-400" />
+            <aside className="rounded-2xl border border-chalk/15 bg-rubber p-5">
+              <ShieldCheck className="h-6 w-6 text-bolt" />
               <p className="mt-3 text-sm font-bold text-white">
                 Profile verification
               </p>
@@ -392,19 +393,19 @@ export default function TrainerProfilePage() {
               >
                 {profile.verificationStatus.replace("_", " ")}
               </span>
-              <p className="mt-3 text-xs leading-5 text-neutral-400">
+              <p className="mt-3 text-xs leading-5 text-chalk/65">
                 Approved certificates help build trust and make your profile
                 more prominent.
               </p>
             </aside>
           </section>
           <section className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-              <h2 className="font-bold text-white">
+            <div className="rounded-2xl border border-chalk/15 bg-rubber p-5">
+              <h2 className="text-2xl font-extrabold text-white">
                 Service area & training types
               </h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label className="text-xs font-medium text-neutral-400">
+                <label className="text-xs font-medium text-chalk/65">
                   Base location (nearest area)
                   <select
                     required
@@ -414,7 +415,7 @@ export default function TrainerProfilePage() {
                         : ""
                     }
                     onChange={(e) => update("homeLocationName", e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="mt-1.5 w-full rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   >
                     <option value="" disabled>
                       Choose the area nearest to you
@@ -426,7 +427,7 @@ export default function TrainerProfilePage() {
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-medium text-neutral-400">
+                <label className="text-xs font-medium text-chalk/65">
                   Radius (km)
                   <input
                     min="0"
@@ -436,7 +437,7 @@ export default function TrainerProfilePage() {
                     onChange={(e) =>
                       update("serviceRadiusKm", Number(e.target.value))
                     }
-                    className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="mt-1.5 w-full rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   />
                 </label>
               </div>
@@ -446,7 +447,7 @@ export default function TrainerProfilePage() {
                     type="button"
                     key={mode.value}
                     onClick={() => toggle(mode.value, "acceptedSessionModes")}
-                    className={`rounded-xl border p-3 text-left text-xs font-semibold ${profile.acceptedSessionModes.includes(mode.value) ? "border-emerald-700 bg-emerald-950 text-emerald-400" : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-neutral-700"}`}
+                    className={`rounded-xl border p-3 text-left text-xs font-semibold ${profile.acceptedSessionModes.includes(mode.value) ? "border-rubber bg-rubber text-bolt" : "border-chalk/15 bg-rubber text-chalk/65 hover:border-chalk/15"}`}
                   >
                     <MapPin className="mb-1 h-3.5 w-3.5" />
                     {mode.label}
@@ -454,9 +455,9 @@ export default function TrainerProfilePage() {
                 ))}
               </div>
             </div>
-            <div className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
-              <h2 className="font-bold text-white">Specializations</h2>
-              <p className="mt-1 text-xs text-neutral-400">
+            <div className="rounded-2xl border border-chalk/15 bg-rubber p-5">
+              <h2 className="text-2xl font-extrabold text-white">Specializations</h2>
+              <p className="mt-1 text-xs text-chalk/65">
                 Select the work you actively accept.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -465,7 +466,7 @@ export default function TrainerProfilePage() {
                     type="button"
                     key={specialization}
                     onClick={() => toggle(specialization, "specializations")}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${profile.specializations.includes(specialization) ? "border-emerald-700 bg-emerald-950 text-emerald-400" : "border-neutral-700 bg-neutral-950 text-neutral-400 hover:border-neutral-500"}`}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${profile.specializations.includes(specialization) ? "border-rubber bg-rubber text-bolt" : "border-chalk/15 bg-rubber text-chalk/65 hover:border-chalk/40"}`}
                   >
                     {profile.specializations.includes(specialization) && "✓ "}
                     {specialization}
@@ -474,10 +475,10 @@ export default function TrainerProfilePage() {
               </div>
             </div>
           </section>
-          <section className="rounded-2xl border border-neutral-800 bg-neutral-900 p-5">
+          <section className="rounded-2xl border border-chalk/15 bg-rubber p-5">
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-emerald-400" />
-              <h2 className="font-bold text-white">Certification hub</h2>
+              <Award className="h-5 w-5 text-bolt" />
+              <h2 className="text-2xl font-extrabold text-white">Certification hub</h2>
             </div>
             <div className="mt-5 grid gap-5 lg:grid-cols-2">
               <div className="space-y-3">
@@ -485,17 +486,17 @@ export default function TrainerProfilePage() {
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={onDrop}
                   onClick={() => inputRef.current?.click()}
-                  className="cursor-pointer rounded-2xl border border-dashed border-neutral-700 bg-neutral-950 p-7 text-center hover:border-emerald-600"
+                  className="cursor-pointer rounded-2xl border border-dashed border-chalk/15 bg-rubber p-7 text-center hover:border-rubber"
                 >
-                  <FileUp className="mx-auto h-6 w-6 text-emerald-400" />
+                  <FileUp className="mx-auto h-6 w-6 text-bolt" />
                   <p className="mt-2 text-sm font-medium text-white">
                     Drop a certificate here
                   </p>
-                  <p className="mt-1 text-xs text-neutral-500">
+                  <p className="mt-1 text-xs text-steel">
                     PDF or image · up to 2 MB
                   </p>
                   {certificate.fileName && (
-                    <p className="mt-3 text-xs text-emerald-400">
+                    <p className="mt-3 text-xs text-bolt">
                       Selected: {certificate.fileName}
                     </p>
                   )}
@@ -516,7 +517,7 @@ export default function TrainerProfilePage() {
                     onChange={(e) =>
                       setCertificate((c) => ({ ...c, title: e.target.value }))
                     }
-                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   />
                   <input
                     placeholder="Issuing organization"
@@ -527,7 +528,7 @@ export default function TrainerProfilePage() {
                         issuingOrganization: e.target.value,
                       }))
                     }
-                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   />
                   <input
                     type="date"
@@ -538,7 +539,7 @@ export default function TrainerProfilePage() {
                         issuedDate: e.target.value,
                       }))
                     }
-                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   />
                   <input
                     placeholder="Credential ID (optional)"
@@ -549,27 +550,27 @@ export default function TrainerProfilePage() {
                         credentialId: e.target.value,
                       }))
                     }
-                    className="rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                    className="rounded-xl border border-chalk/15 bg-rubber px-3 py-2.5 text-sm text-white outline-none focus:border-rubber"
                   />
                 </div>
               </div>
               <div className="space-y-3">
                 {profile.certifications.length === 0 ? (
-                  <p className="rounded-xl border border-neutral-800 bg-neutral-950 p-5 text-sm text-neutral-500">
+                  <p className="rounded-xl border border-chalk/15 bg-rubber p-5 text-sm text-steel">
                     No certificates uploaded yet.
                   </p>
                 ) : (
                   profile.certifications.map((cert) => (
                     <article
                       key={cert.id}
-                      className="rounded-xl border border-neutral-800 bg-neutral-950 p-4"
+                      className="rounded-xl border border-chalk/15 bg-rubber p-4"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-bold text-white">
                             {cert.title}
                           </p>
-                          <p className="mt-1 text-xs text-neutral-400">
+                          <p className="mt-1 text-xs text-chalk/65">
                             {cert.issuingOrganization}
                             {cert.issuedDate
                               ? ` · Issued ${new Date(cert.issuedDate).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}`
@@ -580,18 +581,18 @@ export default function TrainerProfilePage() {
                           className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold ${statusClasses(cert.status)}`}
                         >
                           {cert.status === "PENDING"
-                            ? "PENDING REVIEW"
-                            : cert.status}
+                            ? "Pending review"
+                            : humanize(cert.status)}
                         </span>
                       </div>
                       {cert.status === "APPROVED" && (
-                        <p className="mt-3 flex items-center gap-1 text-xs text-emerald-400">
+                        <p className="mt-3 flex items-center gap-1 text-xs text-bolt">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Verified credential
                         </p>
                       )}
                       {cert.adminReviewNote && (
-                        <p className="mt-3 rounded-lg bg-neutral-900 p-2 text-xs text-neutral-300">
+                        <p className="mt-3 rounded-lg bg-rubber p-2 text-xs text-chalk/65">
                           Review note: {cert.adminReviewNote}
                         </p>
                       )}

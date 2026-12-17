@@ -4,5 +4,11 @@
   "buildCommand": "bash scripts/vercel-build.sh",
   "regions": [
     "bom1"
+  ],
+  "crons": [
+    {
+      "path": "/api/jobs/reminders",
+      "schedule": "30 2 * * *"
+    }
   ]
 }

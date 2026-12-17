@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { currentUser } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
@@ -6,18 +7,48 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/layout/Navbar";
 import { SlotBookingWidget } from "@/components/booking/SlotBookingWidget";
+import { Footer } from "@/components/layout/Footer";
+import { initials } from "@/components/ui/marketplace";
+import { goalBlob, goalPlate, modeLabel, properName } from "@/lib/format";
 import {
-  Star,
-  MapPin,
+  ArrowLeft,
   Award,
-  ShieldCheck,
+  Check,
   Clock,
-  CheckCircle2,
-  User,
-  Sparkles,
+  MapPin,
+  ShieldCheck,
+  Star,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const t = await prisma.trainerProfile
+    .findFirst({
+      where: { slug, verificationStatus: "APPROVED", isPublished: true },
+      select: {
+        firstName: true,
+        lastName: true,
+        homeLocationName: true,
+        specializations: true,
+        yearsExperience: true,
+      },
+    })
+    .catch(() => null);
+  if (!t) return { title: "Trainer" };
+  const name = properName(`${t.firstName} ${t.lastName}`);
+  const description = `${name} is a verified personal trainer in ${t.homeLocationName} with ${t.yearsExperience} years of coaching${t.specializations.length ? `, focused on ${t.specializations.slice(0, 2).join(" and ")}` : ""}. Book a session on Trainrr.`;
+  return {
+    title: `${name}, personal trainer`,
+    description,
+    openGraph: { title: `${name} on Trainrr`, description },
+  };
+}
 
 export default async function TrainerProfilePage({
   params,
@@ -39,9 +70,6 @@ export default async function TrainerProfilePage({
   });
   if (!trainer) notFound();
   const viewer = await currentUser();
-  const settings = await prisma.platformSettings.findUnique({
-    where: { id: "platform" },
-  });
   const bookableSlots = (
     await availableSlots(trainer.id, viewer?.clientProfile?.id)
   ).map((s) => ({
@@ -50,215 +78,211 @@ export default async function TrainerProfilePage({
     startTime: s.startTime,
     endTime: s.endTime,
   }));
+  const name = properName(`${trainer.firstName} ${trainer.lastName}`);
+  const lead = trainer.specializations[0] ?? "";
+  const rating = Number(trainer.ratingAvg);
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="flex min-h-screen flex-col bg-chalk font-sans">
       <Navbar />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
-        {/* Profile Header Card */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-sm mb-8">
-          <div className="flex flex-col md:flex-row gap-6 items-start justify-between">
-            <div className="flex items-start gap-5">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-emerald-100 border-2 border-emerald-300 flex items-center justify-center text-emerald-800 text-2xl font-black shadow-inner">
-                {trainer.avatarUrl ? (
-                  <Image
-                    src={trainer.avatarUrl}
-                    alt={`${trainer.firstName} ${trainer.lastName}`}
-                    width={96}
-                    height={96}
-                    unoptimized
-                    loading="eager"
-                    className="rounded-2xl"
-                  />
-                ) : (
-                  <>
-                    {trainer.firstName[0]}
-                    {trainer.lastName[0]}
-                  </>
-                )}
-              </div>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-8 sm:px-8 sm:pt-12">
+        <Link
+          href="/trainers"
+          className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-steel hover:text-rubber"
+        >
+          <ArrowLeft className="h-4 w-4" /> All trainers
+        </Link>
 
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
-                    {trainer.firstName} {trainer.lastName}
-                  </h1>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Verified Pro
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-gray-500 mt-2">
-                  <div className="flex items-center gap-1">
-                    <MapPin className="w-4 h-4 text-emerald-600" />
-                    <span>{trainer.homeLocationName}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-4 h-4 text-emerald-600" />
-                    <span>{trainer.yearsExperience} Years Experience</span>
-                  </div>
-                  <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span className="font-bold text-amber-900">
-                      {Number(trainer.ratingAvg).toFixed(1)}
-                    </span>
-                    <span className="text-gray-400 text-xs">
-                      ({trainer.ratingCount} reviews)
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {trainer.specializations.map((spec: string) => (
-                    <span
-                      key={spec}
-                      className="text-xs font-semibold bg-gray-100 text-gray-800 px-3 py-1 rounded-lg"
-                    >
-                      {spec}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl w-full md:w-auto text-left md:text-right">
-              <div className="text-xs font-semibold text-emerald-800 uppercase tracking-wide">
-                Standard Session
-              </div>
-              <div className="text-3xl font-black text-gray-900 mt-1">
-                ₹{Number(trainer.hourlyRate)}
-                <span className="text-xs font-normal text-gray-500">
-                  {" "}
-                  / hour
+        <section className="relative overflow-hidden rounded-[32px] bg-rubber p-6 text-chalk sm:p-10">
+          <span
+            aria-hidden
+            className={`absolute -right-16 -top-20 h-72 w-72 rounded-full ${goalBlob(lead)}`}
+          />
+          <span
+            aria-hidden
+            className="absolute -bottom-24 right-24 hidden h-48 w-48 rounded-full bg-plate-blue sm:block"
+          />
+          <div className="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
+              {trainer.avatarUrl ? (
+                <Image
+                  src={trainer.avatarUrl}
+                  alt={name}
+                  width={128}
+                  height={128}
+                  unoptimized
+                  loading="eager"
+                  className="h-28 w-28 rounded-3xl object-cover ring-4 ring-chalk/15 sm:h-32 sm:w-32"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid h-28 w-28 place-items-center rounded-3xl bg-chalk/10 font-display text-6xl font-black text-bolt ring-1 ring-chalk/15 sm:h-32 sm:w-32"
+                >
+                  {initials(name)}
                 </span>
-              </div>
-              <div className="flex items-center gap-1 text-[11px] text-emerald-700 mt-2 font-medium">
-                <Sparkles className="w-3.5 h-3.5" /> Secure online checkout
+              )}
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-bolt px-3 py-1 text-xs font-bold text-rubber">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Verified trainer
+                </span>
+                <h1 className="mt-3 text-[clamp(2.75rem,7vw,5rem)]">{name}</h1>
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-chalk/70">
+                  <li className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4" />
+                    {trainer.homeLocationName}
+                  </li>
+                  <li className="inline-flex items-center gap-1.5">
+                    <Clock className="h-4 w-4" />
+                    {trainer.yearsExperience} years coaching
+                  </li>
+                  <li className="inline-flex items-center gap-1.5">
+                    <Star className="h-4 w-4" />
+                    {trainer.ratingCount
+                      ? `${rating.toFixed(1)} from ${trainer.ratingCount} review${trainer.ratingCount === 1 ? "" : "s"}`
+                      : "New on Trainrr"}
+                  </li>
+                </ul>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Two-Column Details & Booking Widget */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-2xl p-6 border border-gray-200">
-              <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
-                <User className="w-5 h-5 text-emerald-600" /> About the Coach
-              </h2>
-              <p className="text-sm text-gray-700 leading-relaxed">
-                {trainer.bio}
+            <div className="shrink-0 md:text-right">
+              <p className="text-sm text-chalk/60">Per session hour</p>
+              <p className="font-display text-6xl font-black leading-none text-bolt">
+                ₹{Number(trainer.hourlyRate).toLocaleString("en-IN")}
               </p>
             </div>
+          </div>
+          {trainer.specializations.length > 0 && (
+            <ul className="relative mt-8 flex flex-wrap gap-2">
+              {trainer.specializations.map((spec: string) => (
+                <li
+                  key={spec}
+                  className="inline-flex items-center gap-2 rounded-full bg-chalk/10 px-3.5 py-1.5 text-sm font-semibold"
+                >
+                  <span aria-hidden className={`h-3 w-3 rounded-full ${goalPlate(spec)}`} />
+                  {spec}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-            <div className="bg-white rounded-2xl p-6 border border-gray-200">
-              <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <Award className="w-5 h-5 text-emerald-600" /> Verified Fitness
-                Certifications
-              </h2>
-              <div className="space-y-3">
-                {trainer.certifications.length ? (
-                  trainer.certifications.map((cert) => (
-                    <div
-                      key={cert.id}
-                      className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-200 rounded-xl"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-                          <CheckCircle2 className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <div className="text-sm font-bold text-gray-900">
-                            {cert.title}
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            {cert.issuingOrganization}
-                          </div>
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                        Credential reviewed
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-slate-500">
-                    No public certification summary is available.
-                  </p>
-                )}
-              </div>
-            </div>
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            {trainer.bio && (
+              <section className="rounded-3xl bg-white p-7 ring-1 ring-rubber/10">
+                <h2 className="mb-3 text-3xl">About {trainer.firstName ? properName(trainer.firstName) : "the coach"}</h2>
+                <p className="whitespace-pre-line leading-relaxed text-steel">
+                  {trainer.bio}
+                </p>
+              </section>
+            )}
 
-            <section className="panel grid gap-4 sm:grid-cols-2">
-              <div>
-                <h2 className="font-bold">Training methods</h2>
-                <p className="mt-2 text-sm text-slate-600">
-                  {trainer.acceptedSessionModes
-                    .map((mode) => mode.replaceAll("_", " "))
-                    .join(" · ")}
-                </p>
+            <section className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-3xl bg-white p-6 ring-1 ring-rubber/10">
+                <h2 className="text-2xl">Where you can train</h2>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {trainer.acceptedSessionModes.map((mode) => (
+                    <li key={mode} className="flex items-center gap-2">
+                      <Check className="h-4 w-4 text-plate-green" />
+                      {modeLabel(mode)}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div>
-                <h2 className="font-bold">Service area</h2>
-                <p className="mt-2 text-sm text-slate-600">
-                  {trainer.homeLocationName} · up to{" "}
-                  {Number(trainer.serviceRadiusKm)} km
-                </p>
-              </div>
-              <div>
-                <h2 className="font-bold">Typical session</h2>
-                <p className="mt-2 text-sm text-slate-600">
-                  Published slot duration · see each available time
-                </p>
-              </div>
-              <div>
-                <h2 className="font-bold">Timezone</h2>
-                <p className="mt-2 text-sm text-slate-600">
-                  Asia/Kolkata (IST)
+              <div className="rounded-3xl bg-white p-6 ring-1 ring-rubber/10">
+                <h2 className="text-2xl">Service area</h2>
+                <p className="mt-3 text-sm text-steel">
+                  Based in {trainer.homeLocationName}. Travels up to{" "}
+                  {Number(trainer.serviceRadiusKm)} km for home and park
+                  sessions. All times are in IST.
                 </p>
               </div>
             </section>
 
-            <section className="panel">
-              <h2 className="text-lg font-bold mb-4">Client reviews</h2>
-              {trainer.reviews.length ? (
-                trainer.reviews.map((r) => (
-                  <article key={r.id} className="py-3 border-b last:border-0">
-                    <p className="font-semibold">★ {r.rating}/5</p>
-                    <p className="text-sm mt-2">{r.comment}</p>
-                  </article>
-                ))
+            <section className="rounded-3xl bg-white p-7 ring-1 ring-rubber/10">
+              <h2 className="mb-4 text-3xl">Checked certificates</h2>
+              {trainer.certifications.length ? (
+                <ul className="space-y-3">
+                  {trainer.certifications.map((cert) => (
+                    <li
+                      key={cert.id}
+                      className="flex items-center gap-4 rounded-2xl bg-chalk p-4"
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rubber text-bolt">
+                        <Award className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-bold">{cert.title}</p>
+                        <p className="text-sm text-steel">
+                          {cert.issuingOrganization}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               ) : (
-                <p className="text-sm text-slate-500">
-                  No completed-session reviews yet.
+                <p className="text-sm text-steel">
+                  Identity and documents checked by Trainrr.
                 </p>
               )}
             </section>
-            <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white rounded-2xl p-6">
-              <h3 className="font-bold text-base mb-1">Clear booking terms</h3>
-              <p className="text-xs text-emerald-100 leading-relaxed">
-                Bookings are confirmed after payment verification. Clients may
-                cancel at least 24 hours before the session. Refund requests are
-                reviewed by the platform. All times are Asia/Kolkata.{" "}
-                <Link className="underline" href="/cancellation-refunds">
-                  Read the cancellation and refund policy.
+
+            <section className="rounded-3xl bg-white p-7 ring-1 ring-rubber/10">
+              <h2 className="mb-4 text-3xl">Client reviews</h2>
+              {trainer.reviews.length ? (
+                <ul className="divide-y divide-rubber/10">
+                  {trainer.reviews.map((r) => (
+                    <li key={r.id} className="py-4 first:pt-0 last:pb-0">
+                      <p className="flex gap-0.5" aria-label={`${r.rating} out of 5`}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            aria-hidden
+                            className={`h-4 w-4 ${n <= r.rating ? "fill-plate-yellow text-plate-yellow" : "text-rubber/20"}`}
+                          />
+                        ))}
+                      </p>
+                      {r.comment && (
+                        <p className="mt-2 text-sm leading-relaxed">{r.comment}</p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-steel">
+                  No reviews yet. Clients can review after a completed session.
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-3xl bg-chalk-deep p-6">
+              <h2 className="text-2xl">Booking terms</h2>
+              <p className="mt-2 text-sm leading-relaxed text-steel">
+                Your booking is confirmed once payment goes through. Cancel at
+                least 24 hours before the session and your payment goes into
+                refund review.{" "}
+                <Link className="font-semibold text-rubber underline" href="/cancellation-refunds">
+                  Read the refund policy
                 </Link>
               </p>
-            </div>
+            </section>
           </div>
 
-          <div className="lg:col-span-1">
-            <SlotBookingWidget
-              trainerId={trainer.id}
-              modes={trainer.acceptedSessionModes}
-              trainerName={trainer.firstName + " " + trainer.lastName}
-              hourlyRate={Number(trainer.hourlyRate)}
-              commissionBps={settings?.commissionBps ?? 1500}
-              slots={bookableSlots}
-            />
+          <div className="order-first lg:order-none lg:col-span-1">
+            <div className="lg:sticky lg:top-28">
+              <SlotBookingWidget
+                trainerId={trainer.id}
+                modes={trainer.acceptedSessionModes}
+                trainerName={name}
+                hourlyRate={Number(trainer.hourlyRate)}
+                slots={bookableSlots}
+              />
+            </div>
           </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

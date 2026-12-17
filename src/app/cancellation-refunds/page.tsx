@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { PolicyPage } from "@/components/PolicyPage";
+
+export const metadata: Metadata = {
+  title: "Cancellation and refunds",
+  description: "How cancellations and refunds work for Trainrr sessions.",
+};
 
 export default function CancellationRefundsPage() {
   return (
     <PolicyPage
       title="Cancellation and Refund Policy"
-      intro="This draft reflects the cancellation behavior currently enforced by the Trainrr booking service. Business owners and legal counsel must approve the final commercial policy."
+      intro="How cancellations and refunds work for sessions booked on Trainrr."
       sections={[
         {
           title: "Before payment",
@@ -12,7 +18,7 @@ export default function CancellationRefundsPage() {
         },
         {
           title: "Client cancellation",
-          body: "The current application permits clients to cancel a confirmed session at least 24 hours before its scheduled start. The checkout and booking dashboard show this rule before cancellation.",
+          body: "Clients can cancel a confirmed session at least 24 hours before its scheduled start. The checkout and booking dashboard show this rule before cancellation.",
         },
         {
           title: "Refund processing",
@@ -20,7 +26,7 @@ export default function CancellationRefundsPage() {
         },
         {
           title: "Trainer cancellation and disputes",
-          body: "Trainer cancellations and exceptional circumstances require platform review. Contact support with the booking ID. Partial refunds currently require manual reconciliation and should not be promised before an operator reviews the case.",
+          body: "Trainer cancellations and exceptional circumstances require platform review. Contact support with the booking ID. Partial refunds are decided case by case after our team reviews what happened.",
         },
       ]}
     />
