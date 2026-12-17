@@ -286,13 +286,17 @@ export default function Page() {
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-bold text-slate-900">Your data</h2>
           <p className="mt-1">
-            Ask for an email change, a copy of your data, a correction or
-            account deletion. Some booking and payment records are kept for
-            legal, accounting and dispute reasons.
+            Ask for an email change, a copy of your data or a correction. You
+            can delete your account yourself under Password &amp; security. Some
+            booking and payment records are kept for legal, accounting and
+            dispute reasons.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link href="/contact" className="nav-pill">
               Submit a data request
+            </Link>
+            <Link href="/security" className="nav-pill">
+              Delete my account
             </Link>
             <Link href="/privacy" className="nav-pill">
               Privacy information

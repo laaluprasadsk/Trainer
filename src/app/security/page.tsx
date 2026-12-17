@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { Shell } from "@/components/ui/marketplace";
 import { PasswordSecurity } from "@/components/PasswordSecurity";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { useAuth } from "@/lib/auth-context";
 
 export default function SecurityPage() {
@@ -14,7 +15,10 @@ export default function SecurityPage() {
       {isLoading ? (
         <div className="panel h-72 animate-pulse bg-slate-100" />
       ) : user ? (
-        <PasswordSecurity />
+        <>
+          <PasswordSecurity />
+          {user.role !== "ADMIN" && <DeleteAccount />}
+        </>
       ) : (
         <div className="panel text-slate-600">
           <Link
