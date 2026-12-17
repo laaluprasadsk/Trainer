@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { api, assert, body, text } from "@/lib/http";
 import { digest, rateLimit, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { msg91, sendEmail, smsConfigured, smsEnabled } from "@/lib/messaging";
+import { sendVerificationEmail } from "@/lib/email-verification";
+import { msg91, smsConfigured, smsEnabled } from "@/lib/messaging";
 export const GET = api(async () => {
   const user = await requireUser();
   return {
@@ -49,28 +49,7 @@ export const POST = api(async (req) => {
   await rateLimit(`verification:${user.id}`, 15);
   if (action === "SEND_EMAIL") {
     await rateLimit(`verification-email:${user.id}`, 3);
-    assert(process.env.APP_URL, "Email verification is not configured.", 503);
-    const token = randomBytes(32).toString("hex");
-    const id = digest(token);
-    await prisma.$transaction(async (tx) => {
-      await tx.authToken.deleteMany({
-        where: { userId: user.id, kind: "VERIFY_EMAIL" },
-      });
-      await tx.authToken.create({
-        data: {
-          id,
-          userId: user.id,
-          kind: "VERIFY_EMAIL",
-          expiresAt: new Date(Date.now() + 1800000),
-        },
-      });
-    });
-    await sendEmail(
-      user.email,
-      "Verify your Trainrr email",
-      `Confirm your email within 30 minutes by opening this secure link:\n${process.env.APP_URL}/verify-account?token=${token}\n\nIf you did not create this account, you can ignore this email.`,
-      `verify-${id}`,
-    );
+    await sendVerificationEmail(user);
     return {
       message: "Verification email sent. The link expires in 30 minutes.",
     };

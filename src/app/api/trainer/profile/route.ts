@@ -1,4 +1,6 @@
 import { requireUser } from "@/lib/auth";
+import { sessionPrice } from "@/lib/pricing";
+import { isServiceArea } from "@/lib/service-areas";
 import { sameOrigin, HttpError } from "@/lib/http";
 import {
   Prisma,
@@ -170,13 +172,14 @@ export async function PATCH(request: NextRequest) {
       "Service location",
       160,
     );
+    if (homeLocationName && !isServiceArea(homeLocationName))
+      throw new Error("Pick your base location from the areas Trainrr serves.");
     const yearsExperience = asNumber(
       body.yearsExperience,
       "Years of experience",
       0,
       80,
     );
-    const hourlyRate = asNumber(body.hourlyRate, "Hourly rate", 100, 100_000);
     const serviceRadiusKm = asNumber(
       body.serviceRadiusKm,
       "Service radius",
@@ -208,9 +211,6 @@ export async function PATCH(request: NextRequest) {
       ...(homeLocationName !== undefined && { homeLocationName }),
       ...(yearsExperience !== undefined && {
         yearsExperience: Math.floor(yearsExperience),
-      }),
-      ...(hourlyRate !== undefined && {
-        hourlyRate: new Prisma.Decimal(hourlyRate),
       }),
       ...(serviceRadiusKm !== undefined && {
         serviceRadiusKm: new Prisma.Decimal(serviceRadiusKm),
@@ -273,6 +273,19 @@ export async function PATCH(request: NextRequest) {
 
     if (Object.keys(profileUpdate).length === 0)
       return failure("Provide at least one profile field to update.", 400);
+
+    // Session price is set by Trainrr from experience and approved certificates.
+    const approvedCertificates = await prisma.certification.count({
+      where: { trainerId: trainer.id, status: "APPROVED" },
+    });
+    profileUpdate.hourlyRate = new Prisma.Decimal(
+      sessionPrice(
+        yearsExperience !== undefined
+          ? Math.floor(yearsExperience)
+          : trainer.yearsExperience,
+        approvedCertificates,
+      ).total,
+    );
 
     const updated = await prisma.trainerProfile.update({
       where: { id: trainer.id },

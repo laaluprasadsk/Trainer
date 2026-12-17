@@ -4,6 +4,7 @@ import { PasswordSecurity } from "@/components/PasswordSecurity";
 import { FormEvent, KeyboardEvent, useState } from "react";
 import Link from "next/link";
 import { Database, Mail, Plus, X } from "lucide-react";
+import { SERVICE_AREAS, isServiceArea } from "@/lib/service-areas";
 import {
   Shell,
   Notice,
@@ -151,14 +152,24 @@ function ProfileForm({
           />
         </label>
         <label className="field">
-          Area or city
-          <input
-            maxLength={160}
-            autoComplete="address-level2"
-            placeholder="e.g. Indiranagar, Bengaluru"
+          Your area
+          <select
             value={form.defaultLocationName}
             onChange={set("defaultLocationName")}
-          />
+          >
+            <option value="">Choose the area nearest to you</option>
+            {form.defaultLocationName &&
+              !isServiceArea(form.defaultLocationName) && (
+                <option value={form.defaultLocationName}>
+                  {form.defaultLocationName}
+                </option>
+              )}
+            {SERVICE_AREAS.map((area) => (
+              <option key={area} value={area}>
+                {area}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="field sm:col-span-2">
           <span className="flex items-center gap-2">

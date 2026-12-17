@@ -13,6 +13,7 @@ import {
   useResource,
 } from "@/components/ui/marketplace";
 import { useAuth } from "@/lib/auth-context";
+import { SERVICE_AREAS } from "@/lib/service-areas";
 
 const SPECIALIZATIONS = [
   "Strength & Conditioning",
@@ -88,11 +89,17 @@ function TrainerDirectory() {
         </label>
         <label className="field">
           Location
-          <input
+          <select
             name="location"
-            placeholder="Bengaluru"
             defaultValue={searchParams.get("location") || ""}
-          />
+          >
+            <option value="">All areas</option>
+            {SERVICE_AREAS.map((area) => (
+              <option key={area} value={area}>
+                {area}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="field">
           Specialization
