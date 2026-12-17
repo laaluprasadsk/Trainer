@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
-import { Check } from "lucide-react";
+import { Check, Mail, MessageCircle, Phone } from "lucide-react";
 import { FeaturedTrainers } from "@/components/FeaturedTrainers";
 import { Logo } from "@/components/Logo";
 import { Navbar } from "@/components/layout/Navbar";
@@ -376,7 +376,7 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-7xl items-end gap-12 lg:grid-cols-[1.4fr_1fr]">
             <div>
               <h2 className="font-display text-[clamp(3rem,7vw,6rem)] font-black uppercase leading-[0.88]">
-                Coach on your hours. Keep <CountUp to={85} suffix="%" duration={1.8} /> of every session.
+                Coach on your hours. Get paid for every session.
               </h2>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-chalk/70">
                 Publish your free slots, get booked by clients near you, and get
@@ -410,7 +410,65 @@ export default function HomePage() {
           </div>
         </section>
 
-        <footer className="px-4 py-12 sm:px-8">
+        {/* Founder */}
+        <section className="px-4 py-24 sm:px-8">
+          <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[auto_1fr] lg:gap-20">
+            <Tilt3D className="w-fit rounded-[32px]" max={10}>
+              <div className="relative grid h-64 w-64 place-items-center overflow-hidden rounded-[32px] bg-rubber [transform-style:preserve-3d] sm:h-80 sm:w-80">
+                <span aria-hidden className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-plate-red" />
+                <span aria-hidden className="absolute -bottom-12 -left-12 h-44 w-44 rounded-full bg-plate-blue" />
+                <span className="relative font-display text-[7.5rem] font-black leading-none text-bolt [transform:translateZ(50px)] sm:text-[9.5rem]">
+                  LP
+                </span>
+              </div>
+            </Tilt3D>
+            <div>
+              <p className="text-sm font-semibold text-steel">Founder</p>
+              <h2 className="mt-2 font-display text-5xl font-black uppercase leading-[0.92] sm:text-7xl">
+                Laalu Prasad S K
+              </h2>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-steel">
+                I coach on the gym floor in Bengaluru every morning. I built
+                Trainrr so certified trainers get booked fairly and clients get a
+                coach they can actually trust. Questions, ideas or problems come
+                straight to me.
+              </p>
+              <ul className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <li>
+                  <a
+                    href="mailto:laaluprasadsk@gmail.com"
+                    className="inline-flex items-center gap-3 rounded-xl bg-rubber px-5 py-3.5 font-semibold text-chalk transition-colors hover:bg-black"
+                  >
+                    <Mail className="h-5 w-5 text-bolt" />
+                    laaluprasadsk@gmail.com
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="tel:+917019493504"
+                    className="inline-flex items-center gap-3 rounded-xl border-2 border-rubber px-5 py-3 font-semibold transition-colors hover:bg-rubber hover:text-chalk"
+                  >
+                    <Phone className="h-5 w-5" />
+                    +91 70194 93504
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://wa.me/917019493504"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-3 rounded-xl border-2 border-rubber px-5 py-3 font-semibold transition-colors hover:bg-plate-green hover:border-plate-green hover:text-chalk"
+                  >
+                    <MessageCircle className="h-5 w-5" />
+                    WhatsApp
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <footer className="border-t border-rubber/10 px-4 py-12 sm:px-8">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
             <Logo className="text-lg" markClassName="h-8 w-8" />
             <nav
