@@ -119,7 +119,9 @@ export function publicUser(
     name: p ? `${p.firstName} ${p.lastName}` : "Administrator",
     emailVerified: !!user.emailVerifiedAt,
     trainerStatus: user.trainerProfile?.verificationStatus ?? null,
+    // Admins are created by the platform owner, so they skip contact verification.
     verified:
-      !!user.emailVerifiedAt && (!!user.phoneVerifiedAt || !smsEnabled()),
+      user.role === "ADMIN" ||
+      (!!user.emailVerifiedAt && (!!user.phoneVerifiedAt || !smsEnabled())),
   };
 }
