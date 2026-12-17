@@ -14,9 +14,11 @@ export const GET = api(async () => {
   };
 });
 export const POST = api(async (req) => {
-  const user = await requireUser();
   const b = await body(req);
   const action = text(b.action, "Action");
+  // The emailed link must work on any device, signed in or not: the single-use,
+  // 30-minute token is what proves ownership of the inbox.
+  const user = await requireUser();
   await rateLimit(`verification:${user.id}`, 15);
   if (action === "SEND_EMAIL") {
     await rateLimit(`verification-email:${user.id}`, 3);

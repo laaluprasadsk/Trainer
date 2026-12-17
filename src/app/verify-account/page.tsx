@@ -56,7 +56,12 @@ export default function VerificationPage() {
       title="Verify your account"
       subtitle="Verify your account before booking."
     >
-      <Notice error={failure || error} message={message} />
+      <Notice
+        error={failure || (message ? "" : error)}
+        message={
+          message && error ? `${message} Sign in to keep going.` : message
+        }
+      />
       {loading && <p>Loading verification status…</p>}
       {data && (
         <div className="max-w-xl space-y-6 rounded-2xl border bg-white p-6">

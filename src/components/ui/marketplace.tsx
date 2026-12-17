@@ -8,12 +8,23 @@ export async function request<T>(
   method = "GET",
   data?: unknown,
 ): Promise<T> {
-  const res = await fetch(url, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : undefined,
-    body: data ? JSON.stringify(data) : undefined,
-  });
-  const json = await res.json();
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: data ? { "Content-Type": "application/json" } : undefined,
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  } catch {
+    // Browsers report dropped connections as "Load failed" / "Failed to fetch".
+    throw new Error(
+      "Couldn't reach Trainrr. Check your internet connection and try again.",
+    );
+  }
+  const json = await res.json().catch(() => ({
+    success: false,
+    error: "Something went wrong on our side. Please try again.",
+  }));
   if (!res.ok || json.success === false)
     throw new Error(json.error || "Unable to complete the request.");
   return json as T;
