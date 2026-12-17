@@ -10,7 +10,6 @@ import {
 } from "react";
 import Link from "next/link";
 import { AvatarUpload } from "@/components/AvatarUpload";
-import { PasswordSecurity } from "@/components/PasswordSecurity";
 import { Shell } from "@/components/ui/marketplace";
 import { CERT_BONUS, MAX_CERT_BONUS, sessionPrice } from "@/lib/pricing";
 import { SERVICE_AREAS, isServiceArea } from "@/lib/service-areas";
@@ -604,7 +603,6 @@ export default function TrainerProfilePage() {
           </section>
         </form>
       </div>
-      <PasswordSecurity />
     </Shell>
   );
 }

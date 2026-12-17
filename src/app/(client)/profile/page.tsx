@@ -1,6 +1,5 @@
 "use client";
 import { AvatarUpload } from "@/components/AvatarUpload";
-import { PasswordSecurity } from "@/components/PasswordSecurity";
 import { FormEvent, KeyboardEvent, useState } from "react";
 import Link from "next/link";
 import { Database, Mail, Plus, X } from "lucide-react";
@@ -266,10 +265,7 @@ export default function Page() {
     "/api/client/profile",
   );
   return (
-    <Shell
-      title="Profile & security"
-      subtitle="Your details, goals and sign-in security in one place."
-    >
+    <Shell title="Your profile" subtitle="Your details and training goals.">
       <Notice error={error} />
       <AvatarUpload />
       {loading && !data ? (
@@ -283,7 +279,6 @@ export default function Page() {
           />
         )
       )}
-      <PasswordSecurity />
       <section className="panel mt-6 flex flex-wrap items-start gap-4 text-sm text-slate-600">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-600">
           <Database className="h-5 w-5" />
