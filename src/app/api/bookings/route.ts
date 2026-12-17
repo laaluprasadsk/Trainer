@@ -25,11 +25,24 @@ export const GET = api(async () => {
     take: 500,
   });
   // The session code proves the client is present, so only the client sees it.
-  const bookings = rows.map(({ sessionOtp, ...rest }) =>
-    u.role === "CLIENT" && ["CONFIRMED", "IN_PROGRESS"].includes(rest.status)
-      ? { ...rest, sessionOtp }
-      : rest,
-  );
+  // The platform's share is between Trainrr and the admin, never shown to either side.
+  const bookings = rows.map(({ sessionOtp, platformFee, trainerPayout, payment, ...rest }) => {
+    const base =
+      u.role === "ADMIN"
+        ? { ...rest, platformFee, trainerPayout, payment }
+        : {
+            ...rest,
+            ...(u.role === "TRAINER" ? { trainerPayout } : {}),
+            payment: payment && {
+              ...payment,
+              platformFee: undefined,
+              ...(u.role === "CLIENT" ? { trainerAmount: undefined } : {}),
+            },
+          };
+    return u.role === "CLIENT" && ["CONFIRMED", "IN_PROGRESS"].includes(rest.status)
+      ? { ...base, sessionOtp }
+      : base;
+  });
   const scope =
     u.role === "ADMIN"
       ? {}

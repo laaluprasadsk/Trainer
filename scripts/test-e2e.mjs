@@ -808,8 +808,69 @@ try {
   );
   const earnings = await api("/api/trainers/payouts", { cookie: t1.cookie });
   check(
-    earnings.json.summary.net === 850 && earnings.json.summary.paid === 0,
+    earnings.json.summary.earned === 850 && earnings.json.summary.paid === 0,
     "earnings derive from captured payment; completion does not fake payout",
+  );
+  check(
+    !("commission" in earnings.json.summary) &&
+      !("gross" in earnings.json.summary) &&
+      earnings.json.payments.every(
+        (p) => !("platformFee" in p) && !("grossAmount" in p),
+      ),
+    "trainer earnings never expose the platform share",
+  );
+  // Admin-set payouts and trainer requests.
+  check(
+    (
+      await api("/api/trainers/payouts", {
+        cookie: t1.cookie,
+        method: "POST",
+        data: { amount: 900, note: "Two new certifications" },
+      })
+    ).status === 200,
+    "trainer can request a different payout",
+  );
+  const adminView = await api("/api/admin", { cookie: a.cookie });
+  const t1Admin = adminView.json.users.find((u) => u.id === t1.json.user.id);
+  check(
+    Number(t1Admin.trainerProfile.payoutRequestAmount) === 900 &&
+      adminView.json.overview["Payout requests"] === 1,
+    "admin sees the open payout request",
+  );
+  check(
+    (
+      await api("/api/admin/payout", {
+        cookie: t1.cookie,
+        method: "POST",
+        data: { trainerId: t1Admin.trainerProfile.id, amount: 990 },
+      })
+    ).status === 403,
+    "trainers cannot set their own payout",
+  );
+  check(
+    (
+      await api("/api/admin/payout", {
+        cookie: a.cookie,
+        method: "POST",
+        data: { trainerId: t1Admin.trainerProfile.id, amount: 5000 },
+      })
+    ).status === 400,
+    "payout above the session price is rejected",
+  );
+  check(
+    (
+      await api("/api/admin/payout", {
+        cookie: a.cookie,
+        method: "POST",
+        data: { trainerId: t1Admin.trainerProfile.id, amount: 700 },
+      })
+    ).status === 200,
+    "admin sets the trainer payout",
+  );
+  const afterSet = await api("/api/trainers/payouts", { cookie: t1.cookie });
+  check(
+    afterSet.json.payoutPerHour === 700 && afterSet.json.request === null,
+    "trainer sees the new payout and the request is closed",
   );
   const second = await api("/api/bookings/checkout", {
     cookie: c1.cookie,
@@ -817,6 +878,29 @@ try {
     data: { slotId: slots[1].id, locationType: "ONLINE" },
   });
   check(second.status === 200, "another available slot can be booked");
+  const secondBooking = await db.booking.findUniqueOrThrow({
+    where: { id: second.json.bookingId },
+    include: { slot: true },
+  });
+  const hours =
+    (Number(secondBooking.slot.endTime.slice(0, 2)) * 60 +
+      Number(secondBooking.slot.endTime.slice(3, 5)) -
+      Number(secondBooking.slot.startTime.slice(0, 2)) * 60 -
+      Number(secondBooking.slot.startTime.slice(3, 5))) /
+    60;
+  check(
+    Number(secondBooking.trainerPayout) === Math.min(700 * hours, Number(secondBooking.totalAmount)) &&
+      Number(secondBooking.platformFee) ===
+        Number(secondBooking.totalAmount) - Number(secondBooking.trainerPayout),
+    "new bookings use the admin-set payout",
+  );
+  const clientList = await api("/api/bookings", { cookie: c1.cookie });
+  check(
+    clientList.json.bookings.every(
+      (b) => !("platformFee" in b) && !("trainerPayout" in b),
+    ),
+    "clients never see the trainer/platform split",
+  );
   await db.booking.update({
     where: { id: second.json.bookingId },
     data: { expiresAt: new Date(Date.now() - 1000) },

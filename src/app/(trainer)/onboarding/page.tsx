@@ -36,8 +36,8 @@ export default async function Page() {
             Create trainer account
           </Link>
           <p className="text-sm text-slate-500 mt-5">
-            The platform commission is included in session prices. Earnings
-            depend on your bookings; payouts require platform settlement.
+            Trainrr sets your payout per hour after approval, and you can ask
+            for a different payout anytime from your Earnings page.
           </p>
         </section>
       </main>

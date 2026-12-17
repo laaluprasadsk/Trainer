@@ -1,6 +1,7 @@
 "use client";
 import DeliveryOperations from "@/components/DeliveryOperations";
 import { AdminNotifications } from "@/components/AdminNotifications";
+import { PayoutEditor } from "@/components/PayoutEditor";
 import { useState } from "react";
 import {
   Shell,
@@ -24,6 +25,11 @@ type Person = {
     fitnessGoals: string[];
   };
   trainerProfile: null | {
+    id: string;
+    payoutPerHour: string | null;
+    payoutRequestAmount: string | null;
+    payoutRequestNote: string | null;
+    payoutRequestedAt: string | null;
     firstName: string;
     lastName: string;
     bio: string;
@@ -60,6 +66,7 @@ const REVIEW_TABS = [
   ["APPROVED", "Approved"],
   ["REJECTED", "Rejected"],
   ["UNVERIFIED", "No documents yet"],
+  ["PAYOUT", "Payout requests"],
   ["ALL", "All trainers"],
 ] as const;
 
@@ -94,7 +101,10 @@ export default function Page() {
     users.filter(
       (u) =>
         u.role === "TRAINER" &&
-        (v === "ALL" || u.trainerProfile?.verificationStatus === v),
+        (v === "ALL" ||
+          (v === "PAYOUT"
+            ? !!u.trainerProfile?.payoutRequestedAt
+            : u.trainerProfile?.verificationStatus === v)),
     ).length;
   const matches = (v: unknown) =>
     JSON.stringify(v).toLowerCase().includes(query.toLowerCase());
@@ -176,7 +186,9 @@ export default function Page() {
                 matches(u) &&
                 (tab !== "Trainers" ||
                   review === "ALL" ||
-                  u.trainerProfile?.verificationStatus === review) &&
+                  (review === "PAYOUT"
+                    ? !!u.trainerProfile?.payoutRequestedAt
+                    : u.trainerProfile?.verificationStatus === review)) &&
                 (!status ||
                   u.status === status ||
                   u.trainerProfile?.verificationStatus === status),
@@ -247,6 +259,15 @@ export default function Page() {
                         {u.trainerProfile.yearsExperience} years ·{" "}
                         {money(u.trainerProfile.hourlyRate)} / hour
                       </p>
+                      <PayoutEditor
+                        key={`${u.trainerProfile.payoutPerHour}-${u.trainerProfile.payoutRequestedAt}`}
+                        trainerId={u.trainerProfile.id}
+                        hourlyRate={u.trainerProfile.hourlyRate}
+                        payoutPerHour={u.trainerProfile.payoutPerHour}
+                        requestAmount={u.trainerProfile.payoutRequestAmount}
+                        requestNote={u.trainerProfile.payoutRequestNote}
+                        onSaved={reload}
+                      />
                       <div className="mt-4 space-y-2">
                         {u.trainerProfile.certifications.length ? (
                           u.trainerProfile.certifications.map((c) => (

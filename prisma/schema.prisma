@@ -121,6 +121,12 @@ model TrainerProfile {
   ratingAvg            Decimal               @default(0.00) @map("rating_avg") @db.Decimal(3, 2)
   ratingCount          Int                   @default(0) @map("rating_count")
   stripeAccountId      String?               @map("stripe_account_id")
+  /// Rupees the trainer receives per hour of session, set by an admin. Null = platform default.
+  payoutPerHour        Decimal?              @map("payout_per_hour") @db.Decimal(10, 2)
+  /// A trainer's open request for a different payout, until an admin answers it.
+  payoutRequestAmount  Decimal?              @map("payout_request_amount") @db.Decimal(10, 2)
+  payoutRequestNote    String?               @map("payout_request_note")
+  payoutRequestedAt    DateTime?             @map("payout_requested_at")
   createdAt            DateTime              @default(now()) @map("created_at")
 
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
