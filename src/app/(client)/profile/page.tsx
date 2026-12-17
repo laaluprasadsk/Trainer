@@ -1,170 +1,297 @@
 "use client";
 import { AvatarUpload } from "@/components/AvatarUpload";
-import { FormEvent, useState } from "react";
+import { PasswordSecurity } from "@/components/PasswordSecurity";
+import { FormEvent, KeyboardEvent, useState } from "react";
 import Link from "next/link";
+import { Database, Mail, Plus, X } from "lucide-react";
 import {
   Shell,
   Notice,
-  Empty,
   request,
   useResource,
 } from "@/components/ui/marketplace";
-export default function Page() {
-  const { data, error, loading, setData } = useResource<{
-    profile: {
-      firstName: string;
-      lastName: string;
-      phone: string;
-      email: string;
-      defaultLocationName: string;
-      fitnessGoals: string[];
-    };
-  }>("/api/client/profile");
+
+type Profile = {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string;
+  defaultLocationName: string;
+  fitnessGoals: string[];
+};
+const GOAL_IDEAS = [
+  "Fat loss",
+  "Build muscle",
+  "Strength",
+  "Mobility",
+  "Endurance",
+  "Posture",
+  "Sports performance",
+  "Post-injury recovery",
+];
+
+function ProfileForm({
+  profile,
+  onSaved,
+}: {
+  profile: Profile;
+  onSaved: (p: Profile) => void;
+}) {
+  const [form, setForm] = useState(profile);
+  const [goalDraft, setGoalDraft] = useState("");
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [failure, setFailure] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function save(e: FormEvent<HTMLFormElement>, password = false) {
+  const set = (k: keyof Profile) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+  const addGoal = (g: string) => {
+    const goal = g.trim();
+    if (!goal || form.fitnessGoals.length >= 12) return;
+    if (form.fitnessGoals.some((x) => x.toLowerCase() === goal.toLowerCase()))
+      return;
+    setForm((f) => ({ ...f, fitnessGoals: [...f.fitnessGoals, goal] }));
+    setGoalDraft("");
+  };
+  const removeGoal = (g: string) =>
+    setForm((f) => ({
+      ...f,
+      fitnessGoals: f.fitnessGoals.filter((x) => x !== g),
+    }));
+  const checks = [
+    !!form.firstName && !!form.lastName,
+    !!form.phone,
+    !!form.defaultLocationName,
+    form.fitnessGoals.length > 0,
+  ];
+  const completeness = Math.round(
+    ((checks.filter(Boolean).length + 1) / (checks.length + 1)) * 100,
+  );
+  const dirty = JSON.stringify(form) !== JSON.stringify(profile);
+
+  async function save(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setFailure("");
     setMessage("");
-    const f = Object.fromEntries(new FormData(e.currentTarget));
     try {
-      const saved = await request<{
-        profile: {
-          firstName: string;
-          lastName: string;
-          phone: string;
-          email: string;
-          defaultLocationName: string;
-          fitnessGoals: string[];
-        };
-      }>(
-        password ? "/api/auth/password" : "/api/client/profile",
+      const saved = await request<{ profile: Profile }>(
+        "/api/client/profile",
         "POST",
-        password
-          ? f
-          : {
-              ...f,
-              fitnessGoals: String(f.fitnessGoals)
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean),
-            },
+        {
+          firstName: form.firstName,
+          lastName: form.lastName,
+          phone: form.phone,
+          defaultLocationName: form.defaultLocationName,
+          fitnessGoals: form.fitnessGoals,
+        },
       );
-      if (!password && saved.profile) setData({ profile: saved.profile });
-      setMessage(password ? "Password updated." : "Profile saved.");
-    } catch (e) {
-      setFailure(e instanceof Error ? e.message : "Unable to save.");
+      onSaved(saved.profile);
+      setForm(saved.profile);
+      setMessage("Profile saved.");
+    } catch (err) {
+      setFailure(err instanceof Error ? err.message : "Unable to save.");
     } finally {
       setBusy(false);
     }
   }
+
+  return (
+    <form onSubmit={save} className="panel mb-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold">Personal details</h2>
+          <p className="text-sm text-slate-500">
+            Trainers see your name and goals when you book.
+          </p>
+        </div>
+        <div className="w-full max-w-[220px]">
+          <div className="flex justify-between text-xs font-bold">
+            <span>Profile strength</span>
+            <span className="text-emerald-700">{completeness}%</span>
+          </div>
+          <div className="mt-2 h-2 rounded-full bg-slate-200">
+            <div
+              className="h-2 rounded-full bg-gradient-to-r from-emerald-500 to-[#9be600] transition-all"
+              style={{ width: `${completeness}%` }}
+            />
+          </div>
+        </div>
+      </div>
+      <Notice error={failure} message={message} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="field">
+          First name
+          <input
+            required
+            maxLength={80}
+            autoComplete="given-name"
+            value={form.firstName}
+            onChange={set("firstName")}
+          />
+        </label>
+        <label className="field">
+          Last name
+          <input
+            required
+            maxLength={80}
+            autoComplete="family-name"
+            value={form.lastName}
+            onChange={set("lastName")}
+          />
+        </label>
+        <label className="field">
+          Mobile number
+          <input
+            required
+            type="tel"
+            maxLength={30}
+            autoComplete="tel"
+            value={form.phone}
+            onChange={set("phone")}
+          />
+        </label>
+        <label className="field">
+          Area or city
+          <input
+            maxLength={160}
+            autoComplete="address-level2"
+            placeholder="e.g. Indiranagar, Bengaluru"
+            value={form.defaultLocationName}
+            onChange={set("defaultLocationName")}
+          />
+        </label>
+        <label className="field sm:col-span-2">
+          <span className="flex items-center gap-2">
+            <Mail className="h-4 w-4 text-slate-400" /> Account email
+          </span>
+          <input
+            value={form.email}
+            disabled
+            className="!bg-slate-50 !text-slate-500"
+          />
+        </label>
+      </div>
+      <div>
+        <p className="text-sm font-semibold">
+          Fitness goals{" "}
+          <span className="font-normal text-slate-400">
+            ({form.fitnessGoals.length}/12)
+          </span>
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {form.fitnessGoals.map((g) => (
+            <span
+              key={g}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#050807] py-1.5 pl-3 pr-1.5 text-sm font-semibold text-white"
+            >
+              {g}
+              <button
+                type="button"
+                aria-label={`Remove ${g}`}
+                onClick={() => removeGoal(g)}
+                className="grid h-5 w-5 place-items-center rounded-full hover:bg-white/20"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          <input
+            aria-label="Add a fitness goal"
+            placeholder="Type a goal and press Enter"
+            value={goalDraft}
+            maxLength={80}
+            onChange={(e) => setGoalDraft(e.target.value)}
+            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                addGoal(goalDraft);
+              }
+            }}
+            className="min-w-[200px] flex-1 rounded-full border border-slate-300 px-4 py-1.5 text-sm"
+          />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {GOAL_IDEAS.filter(
+            (g) =>
+              !form.fitnessGoals.some(
+                (x) => x.toLowerCase() === g.toLowerCase(),
+              ),
+          ).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => addGoal(g)}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-700"
+            >
+              <Plus className="h-3 w-3" /> {g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-5">
+        {dirty && (
+          <span className="text-xs font-semibold text-amber-600">
+            Unsaved changes
+          </span>
+        )}
+        <button
+          type="button"
+          className="nav-pill"
+          disabled={!dirty || busy}
+          onClick={() => setForm(profile)}
+        >
+          Discard
+        </button>
+        <button disabled={busy || !dirty} className="button">
+          {busy ? "Saving…" : "Save changes"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export default function Page() {
+  const { data, error, loading, setData } = useResource<{ profile: Profile }>(
+    "/api/client/profile",
+  );
   return (
     <Shell
-      title="Your profile"
-      subtitle="Keep your details and training goals up to date."
+      title="Profile & security"
+      subtitle="Your details, goals and sign-in security in one place."
     >
-      <Notice error={error || failure} message={message} />
+      <Notice error={error} />
       <AvatarUpload />
-      {loading ? (
-        <Empty>Loading profile…</Empty>
+      {loading && !data ? (
+        <div className="panel mb-6 h-72 animate-pulse bg-slate-100" />
       ) : (
         data && (
-          <form
-            key={`${data.profile.firstName}:${data.profile.lastName}:${data.profile.phone}:${data.profile.defaultLocationName}:${data.profile.fitnessGoals.join("|")}`}
-            onSubmit={(e) => save(e)}
-            className="panel grid sm:grid-cols-2 gap-5 mb-8"
-          >
-            {[
-              ["firstName", "First name"],
-              ["lastName", "Last name"],
-              ["phone", "Phone"],
-              ["defaultLocationName", "Location"],
-            ].map(([k, label]) => (
-              <label className="field" key={k}>
-                {label}
-                <input
-                  name={k}
-                  required={k !== "defaultLocationName"}
-                  maxLength={
-                    k === "phone" ? 30 : k === "defaultLocationName" ? 160 : 80
-                  }
-                  type={k === "phone" ? "tel" : "text"}
-                  autoComplete={
-                    k === "phone"
-                      ? "tel"
-                      : k === "firstName"
-                        ? "given-name"
-                        : k === "lastName"
-                          ? "family-name"
-                          : "street-address"
-                  }
-                  defaultValue={data.profile[k as "firstName"] || ""}
-                />
-              </label>
-            ))}
-            <label className="field sm:col-span-2">
-              Fitness goals (comma separated)
-              <textarea
-                name="fitnessGoals"
-                maxLength={1200}
-                defaultValue={data.profile.fitnessGoals.join(", ")}
-              />
-            </label>
-            <p className="text-sm text-slate-500">
-              Account email: {data.profile.email}
-            </p>
-            <button disabled={busy} className="button">
-              Save profile
-            </button>
-          </form>
+          <ProfileForm
+            key={JSON.stringify(data.profile)}
+            profile={data.profile}
+            onSaved={(profile) => setData({ profile })}
+          />
         )
       )}
-      <form
-        onSubmit={(e) => save(e, true)}
-        className="panel grid sm:grid-cols-2 gap-5"
-      >
-        <h2 className="text-xl font-bold sm:col-span-2">Password & security</h2>
-        <label className="field">
-          Current password
-          <input
-            name="currentPassword"
-            type="password"
-            required
-            autoComplete="current-password"
-          />
-        </label>
-        <label className="field">
-          New password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={12}
-            maxLength={128}
-            autoComplete="new-password"
-          />
-        </label>
-        <button disabled={busy} className="button">
-          Change password
-        </button>
-      </form>
-      <section className="panel mt-6 text-sm text-slate-600">
-        <h2 className="mb-2 text-lg font-bold text-slate-900">Account data</h2>
-        <p>
-          To request an email change, data copy, correction, or account
-          deletion, contact support from your account email. Some booking and
-          payment records may need to be retained for legal, accounting, fraud,
-          or dispute purposes.
-        </p>
-        <div className="mt-4 flex gap-3">
-          <Link href="/contact" className="nav-pill">
-            Submit a data request
-          </Link>
-          <Link href="/privacy" className="nav-pill">
-            Privacy information
-          </Link>
+      <PasswordSecurity />
+      <section className="panel mt-6 flex flex-wrap items-start gap-4 text-sm text-slate-600">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-600">
+          <Database className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold text-slate-900">Your data</h2>
+          <p className="mt-1">
+            Ask for an email change, a copy of your data, a correction or
+            account deletion. Some booking and payment records are kept for
+            legal, accounting and dispute reasons.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/contact" className="nav-pill">
+              Submit a data request
+            </Link>
+            <Link href="/privacy" className="nav-pill">
+              Privacy information
+            </Link>
+          </div>
         </div>
       </section>
     </Shell>

@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { UserRole } from "@prisma/client";
 import { prisma } from "./prisma";
 import { assert, HttpError } from "./http";
+import { smsEnabled } from "./messaging";
 export const digest = (s: string) =>
   createHash("sha256").update(s).digest("hex");
 export const normalizeEmail = (value: string) => value.trim().toLowerCase();
@@ -106,5 +107,7 @@ export function publicUser(
     email: user.email,
     phone: user.phoneNumber,
     name: p ? `${p.firstName} ${p.lastName}` : "Administrator",
+    verified:
+      !!user.emailVerifiedAt && (!!user.phoneVerifiedAt || !smsEnabled()),
   };
 }

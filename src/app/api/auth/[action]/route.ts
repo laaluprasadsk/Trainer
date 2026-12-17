@@ -57,16 +57,22 @@ export const POST = api(async (req) => {
   }
   if (action === "password") {
     const u = await requireUser();
+    await rateLimit(`password-change:${u.id}`, 10);
+    const currentPassword = text(b.currentPassword, "Current password", 128);
+    const nextPassword = text(b.password, "Password", 128);
     assert(
-      verifyPassword(
-        text(b.currentPassword, "Current password", 128),
-        u.passwordHash,
-      ),
+      verifyPassword(currentPassword, u.passwordHash),
       "Current password is incorrect.",
+    );
+    if (b.confirmPassword !== undefined)
+      assert(nextPassword === b.confirmPassword, "Passwords do not match.");
+    assert(
+      nextPassword !== currentPassword,
+      "Choose a password different from your current one.",
     );
     await prisma.user.update({
       where: { id: u.id },
-      data: { passwordHash: hashPassword(text(b.password, "Password", 128)) },
+      data: { passwordHash: hashPassword(nextPassword) },
     });
     await prisma.session.deleteMany({ where: { userId: u.id } });
     await createSession(u.id);
