@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   FileCheck2,
+  KeyRound,
   Lock,
   MailCheck,
   CalendarDays,
@@ -106,7 +107,8 @@ const NAV: Record<"CLIENT" | "TRAINER" | "ADMIN", NavItem[]> = {
   CLIENT: [
     { href: "/bookings", label: "My sessions", icon: CalendarDays },
     { href: "/trainers", label: "Find trainers", icon: Search },
-    { href: "/profile", label: "Profile & security", icon: UserRound },
+    { href: "/profile", label: "Profile", icon: UserRound },
+    { href: "/security", label: "Password & security", icon: KeyRound },
     { href: "/verify-account", label: "Verification", icon: ShieldCheck },
   ],
   TRAINER: [
@@ -119,9 +121,13 @@ const NAV: Record<"CLIENT" | "TRAINER" | "ADMIN", NavItem[]> = {
       label: "Profile & documents",
       icon: UserRound,
     },
+    { href: "/security", label: "Password & security", icon: KeyRound },
     { href: "/verify-account", label: "Verification", icon: ShieldCheck },
   ],
-  ADMIN: [{ href: "/admin", label: "Operations", icon: LayoutDashboard }],
+  ADMIN: [
+    { href: "/admin", label: "Operations", icon: LayoutDashboard },
+    { href: "/security", label: "Password & security", icon: KeyRound },
+  ],
 };
 const ROLE_LABEL = { CLIENT: "Client", TRAINER: "Trainer", ADMIN: "Admin" };
 export function initials(name: string) {
@@ -187,7 +193,7 @@ export function Shell({
   const open = (href: string) =>
     !locked ||
     href === "/verify-account" ||
-    (!emailLocked && href === "/dashboard/profile");
+    (!emailLocked && (href === "/dashboard/profile" || href === "/security"));
   const gated = locked && !open(pathname);
   const active = (href: string) =>
     pathname === href ||
