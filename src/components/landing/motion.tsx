@@ -6,10 +6,14 @@ import {
   motion,
   useAnimate,
   useInView,
+  useMotionTemplate,
+  useMotionValue,
   useMotionValueEvent,
   useScroll,
+  useSpring,
   useTransform,
 } from "motion/react";
+import { Check } from "lucide-react";
 
 /* ---------------------------------------------------------------- headline */
 
@@ -58,10 +62,11 @@ function Sleeve({ goals, side }: { goals: Goal[]; side: "left" | "right" }) {
         <motion.span
           key={g.name}
           layout
-          initial={{ x: side === "left" ? "-120vw" : "120vw" }}
-          animate={{ x: 0 }}
+          initial={{ x: side === "left" ? "-120vw" : "120vw", rotateY: side === "left" ? -540 : 540 }}
+          animate={{ x: 0, rotateY: 0 }}
           transition={{
             x: { type: "spring", stiffness: 140, damping: 17, delay: 0.9 + i * 0.09 },
+            rotateY: { duration: 1.1, ease: [0.2, 0.8, 0.2, 1], delay: 0.9 + i * 0.09 },
             layout: { type: "spring", stiffness: 380, damping: 28 },
           }}
           className={`relative block shrink-0 rounded-[6px] ${PLATE_W} ${PLATE_H[i]} ${g.plate} shadow-[inset_-4px_0_0_rgba(0,0,0,0.18),inset_3px_0_0_rgba(255,255,255,0.25)]`}
@@ -95,7 +100,7 @@ export function Barbell({ goals, selected }: { goals: readonly Goal[]; selected:
   }, [selected, animateBar, scope]);
 
   return (
-    <div aria-hidden className="relative h-36 overflow-hidden sm:h-52">
+    <div aria-hidden className="relative h-36 overflow-hidden [perspective:900px] sm:h-52">
       <div ref={scope} className="absolute inset-0">
         {/* the bar */}
         <motion.span
@@ -281,6 +286,129 @@ export function AreaTicker({ areas, dots }: { areas: string[]; dots: string[] })
         <div className="flex">{row}</div>
         <div className="flex">{row}</div>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ stack cards */
+
+type StackItem = { title: string; body: string; href?: string; cta?: string };
+
+function StackCard({
+  item,
+  i,
+  n,
+  progress,
+  colour,
+}: {
+  item: StackItem;
+  i: number;
+  n: number;
+  progress: ReturnType<typeof useScroll>["scrollYProgress"];
+  colour: string;
+}) {
+  // Earlier cards shrink back slightly as the later ones land on top of them.
+  const scale = useTransform(progress, [i / n, 1], [1, 1 - (n - 1 - i) * 0.05]);
+  return (
+    <div className="sticky h-[70svh]" style={{ top: `calc(6rem + ${i * 1.75}rem)` }}>
+      <motion.article
+        style={{ scale, transformOrigin: "top center" }}
+        className="relative flex min-h-[18rem] flex-col justify-between gap-10 overflow-hidden rounded-[32px] bg-rubber p-8 text-chalk shadow-[0_-20px_50px_-30px_rgba(30,36,33,0.7)] sm:min-h-[22rem] sm:p-12"
+      >
+        <span aria-hidden className="absolute inset-y-0 left-0 w-3 sm:w-4" style={{ background: colour }} />
+        <span aria-hidden className="grid h-14 w-14 place-items-center rounded-full sm:h-16 sm:w-16" style={{ background: colour }}>
+          <Check className={`h-7 w-7 ${colour === "#f4c21b" ? "text-rubber" : "text-chalk"}`} strokeWidth={3} />
+        </span>
+        <div className="max-w-2xl">
+          <h3 className="font-display text-4xl font-black uppercase leading-[0.95] sm:text-6xl">{item.title}</h3>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed text-chalk/70">{item.body}</p>
+          {item.href && (
+            <a
+              href={item.href}
+              className="mt-5 inline-block rounded-xl bg-chalk px-5 py-3 font-bold text-rubber transition-colors hover:bg-bolt"
+            >
+              {item.cta}
+            </a>
+          )}
+        </div>
+      </motion.article>
+    </div>
+  );
+}
+
+/** Cards slide up and stack on top of each other as you scroll. */
+export function StackCards({ items, colours, heading }: { items: StackItem[]; colours: string[]; heading: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  return (
+    <section className="px-4 pt-24 sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="max-w-3xl font-display text-5xl font-black uppercase leading-[0.92] sm:text-6xl">{heading}</h2>
+        <div ref={ref} className="mt-12">
+          {items.map((item, i) => (
+            <StackCard
+              key={item.title}
+              item={item}
+              i={i}
+              n={items.length}
+              progress={scrollYProgress}
+              colour={colours[i % colours.length]}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* --------------------------------------------------------------- 3D tilt */
+
+/**
+ * Tilts its child in 3D toward the pointer, with a moving glare. Children can
+ * use `[transform:translateZ(..)]` to float above the surface. Mouse only:
+ * touch users scroll the page instead of fighting a tilt.
+ */
+export function Tilt3D({
+  children,
+  className = "",
+  max = 12,
+  rest = { x: 0, y: 0 },
+}: {
+  children: React.ReactNode;
+  className?: string;
+  max?: number;
+  rest?: { x: number; y: number };
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const rx = useSpring(rest.x, { stiffness: 180, damping: 18 });
+  const ry = useSpring(rest.y, { stiffness: 180, damping: 18 });
+  const gx = useMotionValue(50);
+  const gy = useMotionValue(50);
+  const glare = useMotionTemplate`radial-gradient(420px circle at ${gx}% ${gy}%, rgba(255,255,255,0.16), transparent 55%)`;
+  const move = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    ry.set((px - 0.5) * 2 * max);
+    rx.set(-(py - 0.5) * 2 * max);
+    gx.set(px * 100);
+    gy.set(py * 100);
+  };
+  const leave = () => {
+    rx.set(rest.x);
+    ry.set(rest.y);
+  };
+  return (
+    <div ref={ref} onPointerMove={move} onPointerLeave={leave} className={`[perspective:1100px] ${className}`}>
+      <motion.div style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }} className="relative">
+        {children}
+        <motion.span
+          aria-hidden
+          style={{ background: glare }}
+          className="pointer-events-none absolute inset-0 rounded-[inherit] mix-blend-screen"
+        />
+      </motion.div>
     </div>
   );
 }

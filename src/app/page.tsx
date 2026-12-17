@@ -15,6 +15,8 @@ import {
   DropHeadline,
   GrowBar,
   NightClock,
+  StackCards,
+  Tilt3D,
 } from "@/components/landing/motion";
 import { CERT_BONUS, MAX_CERT_BONUS, PRICE_TIERS } from "@/lib/pricing";
 
@@ -82,7 +84,7 @@ function SessionTicket({ area, goal }: { area: string; goal: string }) {
   const code = useMemo(() => previewCode(area + goal), [area, goal]);
   const plate = GOALS.find((g) => g.name === goal)?.plate ?? "bg-plate-grey";
   return (
-    <div className="relative min-w-0 rounded-[28px] bg-rubber p-7 text-chalk shadow-[0_30px_60px_-30px_rgba(30,36,33,0.6)] sm:p-9">
+    <div className="relative min-w-0 rounded-[28px] bg-rubber [transform-style:preserve-3d] p-7 text-chalk shadow-[0_30px_60px_-30px_rgba(30,36,33,0.6)] sm:p-9">
       {/* Ticket notches */}
       <span
         aria-hidden
@@ -93,7 +95,7 @@ function SessionTicket({ area, goal }: { area: string; goal: string }) {
         className="absolute -right-3 top-[58%] h-6 w-6 rounded-full bg-chalk"
       />
       <p className="text-sm text-chalk/60">Your next session</p>
-      <p className="mt-1 font-display text-4xl font-extrabold leading-none tracking-tight">
+      <p className="mt-1 font-display text-4xl font-extrabold leading-none tracking-tight [transform:translateZ(36px)]">
         Tomorrow, 6:30 AM
       </p>
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
@@ -119,7 +121,7 @@ function SessionTicket({ area, goal }: { area: string; goal: string }) {
       />
       <p className="text-sm text-chalk/60">Session code</p>
       <p
-        className="mt-2 flex gap-1.5 font-display text-6xl font-black leading-none text-bolt sm:gap-2 sm:text-8xl"
+        className="mt-2 flex gap-1.5 font-display text-6xl font-black leading-none text-bolt [transform:translateZ(60px)] sm:gap-2 sm:text-8xl"
         aria-label={`Example session code ${code.join(" ")}`}
       >
         {code.map((d, i) => (
@@ -275,7 +277,9 @@ export default function HomePage() {
               animate={{ opacity: 1, y: 0, rotate: -1.5 }}
               transition={{ type: "spring", stiffness: 120, damping: 16, delay: 0.55 }}
             >
-              <SessionTicket area={area} goal={goal} />
+              <Tilt3D className="rounded-[28px]" rest={{ x: 4, y: -8 }}>
+                <SessionTicket area={area} goal={goal} />
+              </Tilt3D>
             </motion.div>
           </div>
         </section>
@@ -338,37 +342,12 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Promises */}
-        <section className="px-4 py-24 sm:px-8">
-          <div className="mx-auto max-w-7xl">
-            <h2 className="max-w-3xl font-display text-5xl font-black uppercase leading-[0.92] sm:text-6xl">
-              Why people trust a stranger in their living room
-            </h2>
-            <div className="mt-14 grid gap-x-16 gap-y-12 md:grid-cols-2">
-              {PROMISES.map((p) => (
-                <div key={p.title} className="flex gap-4">
-                  <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rubber text-chalk">
-                    <Check className="h-4 w-4" strokeWidth={3} />
-                  </span>
-                  <div>
-                    <h3 className="text-xl font-bold">{p.title}</h3>
-                    <p className="mt-2 max-w-md leading-relaxed text-steel">
-                      {p.body}
-                    </p>
-                    {p.href && (
-                      <Link
-                        href={p.href}
-                        className="mt-3 inline-block font-semibold underline decoration-2 underline-offset-4 hover:decoration-plate-green"
-                      >
-                        {p.cta}
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* Promises: they stack up as you scroll, each one landing on the last. */}
+        <StackCards
+          heading="Why people trust a stranger in their living room"
+          items={PROMISES}
+          colours={["#c9302a", "#1f57d6", "#f4c21b", "#17804a"]}
+        />
 
         {/* Areas */}
         <section className="border-t border-rubber/10 px-4 py-20 sm:px-8">
