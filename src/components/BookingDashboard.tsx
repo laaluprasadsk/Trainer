@@ -9,7 +9,8 @@ import {
 } from "@/lib/format";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, Receipt, Upload } from "lucide-react";
+import { CalendarDays, Check, MapPin, Receipt, Upload } from "lucide-react";
+import { PayButton } from "./booking/PayButton";
 import {
   Shell,
   Empty,
@@ -28,6 +29,10 @@ type Booking = {
   createdAt: string;
   expiresAt: string | null;
   sessionOtp?: string | null;
+  area?: string | null;
+  addressText?: string | null;
+  distanceKm?: number | null;
+  trainerResponseNote?: string | null;
   slot: { slotDate: string; startTime: string; endTime: string };
   trainer: { id: string; firstName: string; lastName: string; slug: string };
   client: { firstName: string; lastName: string };
@@ -57,6 +62,8 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState("");
   const [otp, setOtp] = useState<Record<string, string>>({});
+  const [declining, setDeclining] = useState("");
+  const [declineNote, setDeclineNote] = useState("");
   const [cancel, setCancel] = useState("");
   const [review, setReview] = useState("");
   const [reschedule, setReschedule] = useState("");
@@ -67,10 +74,13 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
   const rows = data?.bookings || [];
   const cancelled = (b: Booking) =>
     b.status.startsWith("CANCELLED") ||
-    (b.status === "PENDING_PAYMENT" &&
+    b.status === "DECLINED" ||
+    (["REQUESTED", "PENDING_PAYMENT"].includes(b.status) &&
       !!b.expiresAt &&
       new Date(b.expiresAt) < new Date());
-  const filtered = rows.filter((b) =>
+  const open = (b: Booking) => b.status === "REQUESTED" && !cancelled(b);
+  const filtered = rows
+    .filter((b) =>
     tab === "Payments"
       ? !!b.payment
       : tab === "Completed"
@@ -78,14 +88,20 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
         : tab === "Cancelled"
           ? cancelled(b)
           : !cancelled(b) && b.status !== "COMPLETED",
-  );
+    )
+    // Requests waiting on the trainer go first.
+    .sort((a, b) => Number(open(b)) - Number(open(a)));
   async function action(id: string, action: string, details?: object) {
     setBusy(id);
     setActionError("");
     try {
       await request("/api/bookings", "PATCH", { id, action, ...details });
       setMessage(
-        action === "COMPLETE"
+        action === "ACCEPT"
+          ? "Request accepted. The client has 2 hours to pay, then the session is confirmed."
+          : action === "DECLINE"
+            ? "Request declined. The client was not charged."
+            : action === "COMPLETE"
           ? "Session completed."
           : action === "START"
             ? "Code verified. Session started."
@@ -94,6 +110,8 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
               : "Booking cancelled.",
       );
       setCancel("");
+      setDeclining("");
+      setDeclineNote("");
       setReschedule("");
       setReplacement("");
       await reload();
@@ -281,9 +299,12 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                   <DateBlock date={b.slot.slotDate} />
                   <div className="min-w-0">
                     <span className="badge">
-                      {cancelled(b) && b.status === "PENDING_PAYMENT"
+                      {cancelled(b) &&
+                      ["REQUESTED", "PENDING_PAYMENT"].includes(b.status)
                         ? "Expired"
-                        : bookingStatus(b.status)}
+                        : trainer && b.status === "REQUESTED"
+                          ? "New request"
+                          : bookingStatus(b.status)}
                     </span>
                     <h2 className="text-3xl font-extrabold mt-3">
                       {properName(
@@ -298,8 +319,42 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                     </p>
                     <p className="text-sm text-steel mt-1">
                       {modeLabel(b.locationType)} ·{" "}
-                      {money(b.totalAmount)}
+                      {money(trainer ? b.trainerPayout : b.totalAmount)}
+                      {trainer ? " for you" : ""}
                     </p>
+                    {trainer && b.locationType !== "ONLINE" && b.area && (
+                      <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-chalk px-3 py-2 text-sm font-semibold text-rubber">
+                        <MapPin className="h-4 w-4 text-plate-red" />
+                        {b.area.replace(", Bengaluru", "")}
+                        {b.distanceKm === 0
+                          ? " · your area"
+                          : b.distanceKm != null
+                            ? ` · about ${b.distanceKm} km from you`
+                            : ""}
+                      </p>
+                    )}
+                    {trainer && b.addressText && (
+                      <p className="mt-2 text-sm text-steel">{b.addressText}</p>
+                    )}
+                    {open(b) && b.expiresAt && (
+                      <p className="mt-2 text-sm font-semibold text-plate-red">
+                        {trainer ? "Answer" : `Waiting for ${properName(b.trainer.firstName)} to answer.`}{" "}
+                        {trainer ? "by" : "Closes"} {deadline(b.expiresAt)}
+                      </p>
+                    )}
+                    {!trainer &&
+                      b.status === "PENDING_PAYMENT" &&
+                      !cancelled(b) &&
+                      b.expiresAt && (
+                        <p className="mt-2 text-sm font-semibold text-plate-green">
+                          Accepted. Pay by {deadline(b.expiresAt)} to lock it in.
+                        </p>
+                      )}
+                    {b.status === "DECLINED" && b.trainerResponseNote && (
+                      <p className="mt-2 text-sm text-steel">
+                        Note: {b.trainerResponseNote}
+                      </p>
+                    )}
                     <p className="text-xs text-steel break-all mt-2">
                       Booking {b.id}
                     </p>
@@ -321,13 +376,40 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                   </div>
                 </div>
                 <div className="flex flex-col items-start gap-3">
+                  {trainer && open(b) && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        disabled={busy === b.id}
+                        className="button"
+                        onClick={() => action(b.id, "ACCEPT")}
+                      >
+                        Accept
+                      </button>
+                      <button
+                        disabled={busy === b.id}
+                        className="nav-pill"
+                        onClick={() => setDeclining(b.id)}
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  )}
+                  {!trainer &&
+                    b.status === "PENDING_PAYMENT" &&
+                    !cancelled(b) && (
+                      <PayButton
+                        bookingId={b.id}
+                        label={`Pay ${money(b.totalAmount).replace(".00", "")}`}
+                      />
+                    )}
                   {!cancelled(b) &&
-                    ["CONFIRMED", "PENDING_PAYMENT"].includes(b.status) && (
+                    (["CONFIRMED", "PENDING_PAYMENT"].includes(b.status) ||
+                      (!trainer && b.status === "REQUESTED")) && (
                       <button
                         className="nav-pill"
                         onClick={() => setCancel(b.id)}
                       >
-                        Cancel session
+                        {b.status === "REQUESTED" ? "Cancel request" : "Cancel session"}
                       </button>
                     )}
                   {trainer && b.status === "CONFIRMED" && (
@@ -395,18 +477,39 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                     </button>
                   )}
                   {b.review && <span>★ {b.review.rating}/5</span>}
-                  {!trainer &&
-                    b.status === "PENDING_PAYMENT" &&
-                    !cancelled(b) && (
-                      <Link
-                        className="button"
-                        href={`/trainers/${b.trainer.slug}`}
-                      >
-                        Continue payment
-                      </Link>
-                    )}
                 </div>
               </div>
+              {declining === b.id && (
+                <form
+                  className="mt-5 border-t pt-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    action(b.id, "DECLINE", { note: declineNote });
+                  }}
+                >
+                  <label className="field">
+                    Note for the client (optional)
+                    <input
+                      value={declineNote}
+                      maxLength={300}
+                      onChange={(e) => setDeclineNote(e.target.value)}
+                      placeholder="Too far for me that day. Try my Saturday slots."
+                    />
+                  </label>
+                  <div className="mt-3 flex gap-2">
+                    <button disabled={busy === b.id} className="button">
+                      Decline request
+                    </button>
+                    <button
+                      type="button"
+                      className="nav-pill"
+                      onClick={() => setDeclining("")}
+                    >
+                      Back
+                    </button>
+                  </div>
+                </form>
+              )}
               {cancel === b.id && (
                 <div className="mt-5 border-t pt-4">
                   <p className="text-sm mb-3">
@@ -556,6 +659,21 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
       </section>
     </Shell>
   );
+}
+
+/** Deadline in IST, e.g. "today, 6:30 pm" or "Fri 19 Dec, 9:00 am". */
+function deadline(iso: string) {
+  const d = new Date(iso);
+  const day = (x: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(x);
+  const time = new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  }).format(d);
+  if (day(d) === day(new Date())) return `today, ${time}`;
+  return `${new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(d)}, ${time}`;
 }
 
 function DateBlock({ date }: { date: string }) {

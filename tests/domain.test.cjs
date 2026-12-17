@@ -51,3 +51,21 @@ test("online sessions are half price, with half the admin payout", () => {
   const commission = pricing(1000, "09:00", "10:00", 1500, null, "ONLINE");
   assert.deepEqual(commission, { totalAmount: 500, platformFee: 75, trainerPayout: 425 });
 });
+const areas = new Module("areas");
+areas._compile(
+  ts.transpileModule(fs.readFileSync("src/lib/service-areas.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText,
+  "areas.js",
+);
+test("every service area has a map point and distances look right", () => {
+  const { SERVICE_AREAS, areaDistanceKm } = areas.exports;
+  for (const a of SERVICE_AREAS)
+    assert.equal(areaDistanceKm(a, "Peenya, Bengaluru") === null, false, a);
+  assert.equal(areaDistanceKm("Peenya, Bengaluru", "Peenya, Bengaluru"), 0);
+  const near = areaDistanceKm("Peenya, Bengaluru", "Yeshwanthpur, Bengaluru");
+  const far = areaDistanceKm("Nelamangala, Bengaluru", "Electronic City, Bengaluru");
+  assert.ok(near >= 1 && near <= 5, `Peenya-Yeshwanthpur ${near}`);
+  assert.ok(far >= 35 && far <= 60, `Nelamangala-E City ${far}`);
+  assert.equal(areaDistanceKm("Mysuru", "Peenya, Bengaluru"), null);
+});

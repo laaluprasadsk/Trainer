@@ -16,9 +16,28 @@ export function activeWhere(): Prisma.BookingWhereInput {
   return {
     OR: [
       { status: { in: ["CONFIRMED", "IN_PROGRESS", "COMPLETED"] } },
-      { status: "PENDING_PAYMENT", expiresAt: { gt: new Date() } },
+      {
+        status: { in: ["REQUESTED", "PENDING_PAYMENT"] },
+        expiresAt: { gt: new Date() },
+      },
     ],
   };
+}
+// The trainer needs time to decide and the client time to pay.
+export const MIN_REQUEST_LEAD_MS = 2 * 3600000;
+const REQUEST_WINDOW_MS = 12 * 3600000;
+const PAYMENT_WINDOW_MS = 2 * 3600000;
+/** A request waits for the trainer until 12h pass or 1h before the session. */
+export function requestExpiry(start: Date) {
+  return new Date(
+    Math.min(Date.now() + REQUEST_WINDOW_MS, start.getTime() - 3600000),
+  );
+}
+/** After the trainer accepts, the client has 2h (or until 15 min before) to pay. */
+export function paymentExpiry(start: Date) {
+  return new Date(
+    Math.min(Date.now() + PAYMENT_WINDOW_MS, start.getTime() - 15 * 60000),
+  );
 }
 export async function trainerLock(
   tx: Prisma.TransactionClient,
@@ -38,6 +57,38 @@ export async function expireHolds(
     },
     data: { status: "CANCELLED_BY_CLIENT" },
   });
+  await tx.booking.updateMany({
+    where: { trainerId, status: "REQUESTED", expiresAt: { lte: new Date() } },
+    data: {
+      status: "DECLINED",
+      trainerResponseNote: EXPIRED_NOTE,
+    },
+  });
+}
+const EXPIRED_NOTE = "The trainer did not respond in time.";
+/** Sends each side its own message about a booking. */
+export async function notifyEach(
+  tx: Prisma.TransactionClient,
+  b: { id: string; clientId: string; trainerId: string },
+  messages: { client?: string; trainer?: string },
+) {
+  const [client, trainer] = await Promise.all([
+    tx.clientProfile.findUniqueOrThrow({ where: { id: b.clientId } }),
+    tx.trainerProfile.findUniqueOrThrow({ where: { id: b.trainerId } }),
+  ]);
+  const rows = [
+    messages.client && {
+      userId: client.userId,
+      message: messages.client,
+      href: `/bookings/${b.id}`,
+    },
+    messages.trainer && {
+      userId: trainer.userId,
+      message: messages.trainer,
+      href: "/dashboard",
+    },
+  ].filter((r): r is { userId: string; message: string; href: string } => !!r);
+  if (rows.length) await tx.notification.createMany({ data: rows });
 }
 export async function notifyBooking(
   tx: Prisma.TransactionClient,
@@ -111,7 +162,15 @@ export async function changeBooking(
   action: string,
   targetSlotId?: string,
   otp?: string,
+  note?: string,
 ) {
+  if (action === "ACCEPT" || action === "DECLINE")
+    // Settle an expired request first, outside the transaction below, so the
+    // rejection that follows doesn't roll it back.
+    await prisma.booking.updateMany({
+      where: { id, status: "REQUESTED", expiresAt: { lte: new Date() } },
+      data: { status: "DECLINED", trainerResponseNote: EXPIRED_NOTE },
+    });
   return prisma.$transaction(async (tx) => {
     const found = await tx.booking.findUnique({ where: { id } });
     assert(found, "Booking not found.", 404);
@@ -228,8 +287,62 @@ export async function changeBooking(
         409,
       );
       await tx.booking.update({ where: { id }, data: { status: "COMPLETED" } });
+    } else if (action === "ACCEPT" || action === "DECLINE") {
+      assert(
+        user.role === "TRAINER",
+        "Only the trainer can answer a booking request.",
+        403,
+      );
+      const live = await tx.booking.findUniqueOrThrow({ where: { id } });
+      assert(
+        live.status === "REQUESTED",
+        live.status === "DECLINED"
+          ? "This request has expired or was already declined."
+          : "This request is no longer open.",
+        409,
+      );
+      const when = `${b.slot.slotDate.toISOString().slice(0, 10)} at ${b.slot.startTime}`;
+      if (action === "ACCEPT") {
+        await tx.booking.update({
+          where: { id },
+          data: {
+            status: "PENDING_PAYMENT",
+            expiresAt: paymentExpiry(
+              slotInstant(b.slot.slotDate, b.slot.startTime),
+            ),
+            trainerResponseNote: note || null,
+          },
+        });
+        await notifyEach(tx, b, {
+          client: `Your trainer accepted your session on ${when}. Pay within 2 hours to confirm it.`,
+        });
+      } else {
+        await tx.booking.update({
+          where: { id },
+          data: { status: "DECLINED", trainerResponseNote: note || null },
+        });
+        await notifyEach(tx, b, {
+          client: `Your trainer can't take the session on ${when}${note ? `: ${note}` : "."} You were not charged. Try another time or trainer.`,
+        });
+      }
+      return {};
     } else {
       assert(action === "CANCEL", "Unknown action.");
+      if (b.status === "REQUESTED") {
+        assert(
+          user.role !== "TRAINER",
+          "Decline the request instead of cancelling it.",
+          409,
+        );
+        await tx.booking.update({
+          where: { id },
+          data: { status: "CANCELLED_BY_CLIENT" },
+        });
+        await notifyEach(tx, b, {
+          trainer: `A client withdrew their request for ${b.slot.slotDate.toISOString().slice(0, 10)} at ${b.slot.startTime}.`,
+        });
+        return {};
+      }
       assert(
         ["PENDING_PAYMENT", "CONFIRMED"].includes(b.status),
         "This booking cannot be cancelled.",

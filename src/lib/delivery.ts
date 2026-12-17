@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { prisma } from "./prisma";
 import { sendEmail, sendSms } from "./messaging";
 
@@ -142,4 +143,13 @@ export async function deliverNotifications() {
     }
   }
   return { queued: events.length, accepted };
+}
+
+/** Emails waiting notifications right after the response instead of at the daily run. */
+export function deliverSoon() {
+  after(() =>
+    deliverNotifications().catch((error) =>
+      console.error("Notification delivery failed:", error),
+    ),
+  );
 }

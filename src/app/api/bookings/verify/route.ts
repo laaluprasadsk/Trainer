@@ -1,3 +1,4 @@
+import { deliverSoon } from "@/lib/delivery";
 import { api, body, assert, text } from "@/lib/http";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -29,6 +30,7 @@ export const POST = api(async (req) => {
   );
   const p = await provider.payments.fetch(id);
   assert(p.order_id === order, "Payment order mismatch.");
+  deliverSoon();
   await capturePayment({
     id: p.id,
     order_id: order,
