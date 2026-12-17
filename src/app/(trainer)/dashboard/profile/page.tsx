@@ -93,6 +93,17 @@ function statusClasses(status: CertificateStatus) {
   return "bg-amber-950 text-amber-400 border-amber-800";
 }
 
+function friendlyError(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) return fallback;
+  if (
+    /load failed|failed to fetch|networkerror|did not match the expected pattern/i.test(
+      error.message,
+    )
+  )
+    return "Couldn't reach Trainrr. Check your connection and try again. If you attached a certificate, make sure it's under 2 MB.";
+  return error.message;
+}
+
 export default function TrainerProfilePage() {
   const { user, isLoading: authLoading, refresh } = useAuth();
   const [profile, setProfile] = useState<TrainerProfile>(initialProfile);
@@ -159,8 +170,20 @@ export default function TrainerProfilePage() {
   };
   const readFile = async (file?: File) => {
     if (!file) return;
-    setSaving(true);
     setError(null);
+    if (file.size > 2 * 1024 * 1024) {
+      setError(
+        `"${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)} MB. Upload a PDF, PNG or JPEG under 2 MB (take a screenshot or compress it).`,
+      );
+      return;
+    }
+    if (!["application/pdf", "image/png", "image/jpeg"].includes(file.type)) {
+      setError(
+        "Upload a PDF, PNG or JPEG. iPhone HEIC photos aren't supported, so export as JPEG first.",
+      );
+      return;
+    }
+    setSaving(true);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -173,7 +196,7 @@ export default function TrainerProfilePage() {
         fileName: file.name,
       }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Upload failed.");
+      setError(friendlyError(e, "Upload failed."));
     } finally {
       setSaving(false);
     }
@@ -236,11 +259,7 @@ export default function TrainerProfilePage() {
       );
       await refresh();
     } catch (saveError: unknown) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "Unable to save profile.",
-      );
+      setError(friendlyError(saveError, "Unable to save profile."));
     } finally {
       setSaving(false);
     }
