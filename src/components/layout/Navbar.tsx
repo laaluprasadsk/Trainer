@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Dumbbell } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth-context";
 export function Navbar() {
   const { user, logout } = useAuth();
@@ -12,12 +12,10 @@ export function Navbar() {
       >
         <Link
           href="/"
-          className="flex items-center gap-2 text-xl font-black tracking-tight"
+          aria-label="Trainrr home"
+          className="text-xl"
         >
-          <span className="bg-emerald-700 text-white p-2 rounded-xl">
-            <Dumbbell size={22} />
-          </span>
-          Trainrr<span className="text-emerald-600">.</span>
+          <Logo markClassName="h-10 w-10" />
         </Link>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm font-semibold">
           <Link href="/trainers">Find trainers</Link>
