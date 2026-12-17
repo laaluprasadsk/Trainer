@@ -9,6 +9,7 @@ import {
   Clock,
   FileCheck2,
   Lock,
+  MailCheck,
   CalendarDays,
   LayoutDashboard,
   Search,
@@ -177,9 +178,16 @@ export function Shell({
   const pathname = usePathname();
   const items = NAV[user?.role || "CLIENT"];
   // Trainers only get the full dashboard after their documents are approved.
-  const locked = user?.role === "TRAINER" && user.trainerStatus !== "APPROVED";
+  // Everyone confirms their email first; trainers then need approved documents.
+  const emailLocked =
+    !!user && user.role !== "ADMIN" && user.emailVerified === false;
+  const locked =
+    emailLocked ||
+    (user?.role === "TRAINER" && user.trainerStatus !== "APPROVED");
   const open = (href: string) =>
-    !locked || href === "/dashboard/profile" || href === "/verify-account";
+    !locked ||
+    href === "/verify-account" ||
+    (!emailLocked && href === "/dashboard/profile");
   const gated = locked && !open(pathname);
   const active = (href: string) =>
     pathname === href ||
@@ -290,7 +298,15 @@ export function Shell({
             </div>
             {actions}
           </header>
-          {gated ? <TrainerGate status={user?.trainerStatus} /> : children}
+          {gated ? (
+            emailLocked ? (
+              <EmailGate email={user?.email} />
+            ) : (
+              <TrainerGate status={user?.trainerStatus} />
+            )
+          ) : (
+            children
+          )}
         </main>
       </div>
     </>
@@ -317,6 +333,30 @@ function gateCopy(status?: string | null) {
   return (
     GATE_COPY[(status as keyof typeof GATE_COPY) || "UNVERIFIED"] ??
     GATE_COPY.UNVERIFIED
+  );
+}
+function EmailGate({ email }: { email?: string }) {
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-[#050807] p-8 text-white sm:p-10">
+      <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#c6ff00]/15 blur-3xl" />
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#c6ff00] text-[#050807]">
+        <MailCheck className="h-7 w-7" />
+      </span>
+      <h2 className="mt-6 max-w-xl text-2xl font-black tracking-tight sm:text-3xl">
+        Confirm your email to continue
+      </h2>
+      <p className="mt-3 max-w-xl text-white/70">
+        We sent a secure link to{" "}
+        <span className="font-bold text-white">{email}</span>. Tap it on any
+        device and this page unlocks. Check spam if you can&apos;t find it.
+      </p>
+      <Link
+        href="/verify-account"
+        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#c6ff00] px-5 py-3 text-sm font-black text-[#050807]"
+      >
+        Verify email <ArrowRight className="h-4 w-4" />
+      </Link>
+    </section>
   );
 }
 function TrainerGate({ status }: { status?: string | null }) {

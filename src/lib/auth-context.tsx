@@ -16,6 +16,7 @@ export interface AuthUser {
   email: string;
   role: "CLIENT" | "TRAINER" | "ADMIN";
   verified?: boolean;
+  emailVerified?: boolean;
   trainerStatus?: "UNVERIFIED" | "PENDING" | "APPROVED" | "REJECTED" | null;
 }
 const Context = createContext<

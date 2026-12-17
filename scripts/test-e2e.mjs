@@ -115,6 +115,11 @@ try {
     c2 = await register("CLIENT", 2),
     t1 = await register("TRAINER", 3),
     t2 = await register("TRAINER", 4);
+  // Trainers in these flows have already confirmed their email.
+  await db.user.updateMany({
+    where: { id: { in: [t1.json.user.id, t2.json.user.id] } },
+    data: { emailVerifiedAt: new Date() },
+  });
   const salt = randomBytes(16).toString("hex");
   const admin = await db.user.create({
     data: {
@@ -362,7 +367,7 @@ try {
     cookie: t1.cookie,
     method: "PATCH",
     data: {
-      homeLocationName: "Bengaluru",
+      homeLocationName: "Indiranagar, Bengaluru",
       bio: "Strength coach",
       hourlyRate: 1000,
       acceptedSessionModes: ["ONLINE"],
@@ -397,6 +402,41 @@ try {
   const trainer = await db.trainerProfile.findUniqueOrThrow({
     where: { userId: t1.json.user.id },
   });
+  check(
+    Number(trainer.hourlyRate) === 600,
+    "session price is set by Trainrr from experience and approved certificates",
+  );
+  check(
+    (
+      await api("/api/trainer/profile", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { homeLocationName: "Somewhere random" },
+      })
+    ).status === 400,
+    "base location must be one of the served areas",
+  );
+  await db.trainerProfile.update({
+    where: { id: trainer.id },
+    data: { hourlyRate: 1000 },
+  });
+  check(
+    (
+      await api("/api/auth/register", {
+        method: "POST",
+        data: {
+          email: "badphone@example.test",
+          phone: "+9171019493504",
+          password,
+          confirmPassword: password,
+          firstName: "Bad",
+          lastName: "Phone",
+          role: "CLIENT",
+        },
+      })
+    ).status === 400,
+    "Indian mobile numbers must be exactly 10 digits",
+  );
   check(
     (await api("/api/trainers/search")).json.trainers.length === 1,
     "approved trainer publicly discoverable",
@@ -444,6 +484,21 @@ try {
     ).status === 200,
     "admin publishes second approved trainer",
   );
+  check(
+    Number(
+      (
+        await db.trainerProfile.findUniqueOrThrow({
+          where: { id: secondTrainer.id },
+        })
+      ).hourlyRate,
+    ) === 1300,
+    "approval reprices trainer: 5-9 years plus one certificate",
+  );
+  // Fixed fixture prices keep the booking and payout maths below readable.
+  await db.trainerProfile.update({
+    where: { id: secondTrainer.id },
+    data: { hourlyRate: 750 },
+  });
   check(
     (await api("/api/trainers/search")).json.trainers.length === 2,
     "public discovery returns two approved published trainers",
@@ -893,7 +948,10 @@ try {
   await page.goto(origin + "/register");
   await page.getByLabel("First name", { exact: true }).fill("Browser");
   await page.getByLabel("Last name", { exact: true }).fill("Client");
-  await page.getByLabel("Phone with country code").fill("+918888888885");
+  await page.getByLabel("Country code").selectOption("+91");
+  await page.getByLabel("Mobile number").fill("12345");
+  await page.getByLabel("Mobile number").fill("888888888");
+  await page.getByLabel("Mobile number").fill("8888888885");
   await page.getByLabel("Email", { exact: true }).fill("browser@example.test");
   await page.locator('input[name="password"]').fill(password);
   await page.locator('input[name="confirmPassword"]').fill(password);
@@ -1183,6 +1241,15 @@ try {
         url: origin,
       },
     ]);
+    await page.goto(origin + "/dashboard");
+    await page
+      .getByRole("heading", { name: "Confirm your email to continue" })
+      .waitFor();
+    check(true, "unverified email locks the app until the link is used");
+    await db.user.update({
+      where: { id: fresh.json.user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
     await page.goto(origin + "/dashboard");
     await page
       .getByRole("heading", {

@@ -12,6 +12,8 @@ import Link from "next/link";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { PasswordSecurity } from "@/components/PasswordSecurity";
 import { Shell } from "@/components/ui/marketplace";
+import { CERT_BONUS, MAX_CERT_BONUS, sessionPrice } from "@/lib/pricing";
+import { SERVICE_AREAS, isServiceArea } from "@/lib/service-areas";
 import {
   ArrowLeft,
   Award,
@@ -135,6 +137,10 @@ export default function TrainerProfilePage() {
     })();
   }, [user?.email, authLoading]);
 
+  const approvedCerts = profile.certifications.filter(
+    (c) => c.status === "APPROVED",
+  ).length;
+  const price = sessionPrice(profile.yearsExperience || 0, approvedCerts);
   const update = <K extends keyof TrainerProfile>(
     key: K,
     value: TrainerProfile[K],
@@ -328,19 +334,24 @@ export default function TrainerProfilePage() {
                     className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
                   />
                 </label>
-                <label className="text-xs font-medium text-neutral-400">
-                  Hourly rate (₹)
-                  <input
-                    required
-                    min="100"
-                    type="number"
-                    value={profile.hourlyRate || ""}
-                    onChange={(e) =>
-                      update("hourlyRate", Number(e.target.value))
-                    }
-                    className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-                  />
-                </label>
+                <div className="text-xs font-medium text-neutral-400">
+                  Session price (set by Trainrr)
+                  <div className="mt-1.5 flex items-center justify-between rounded-xl border border-[#c6ff00]/30 bg-[#c6ff00]/5 px-3 py-2.5">
+                    <span className="text-lg font-black text-[#c6ff00]">
+                      ₹{price.total.toLocaleString("en-IN")}
+                    </span>
+                    <span className="text-[11px] text-neutral-400">
+                      per session
+                    </span>
+                  </div>
+                </div>
+                <p className="rounded-xl bg-neutral-950 p-3 text-[11px] leading-5 text-neutral-400 sm:col-span-2">
+                  ₹{price.base.toLocaleString("en-IN")} for {price.tier}{" "}
+                  experience + ₹{price.bonus} for {approvedCerts} approved
+                  certificate{approvedCerts === 1 ? "" : "s"} (₹{CERT_BONUS}{" "}
+                  each, up to ₹{MAX_CERT_BONUS}). Add experience or get more
+                  certificates approved to raise your price.
+                </p>
               </div>
               <label className="block text-xs font-medium text-neutral-400">
                 Training philosophy / bio
@@ -376,13 +387,26 @@ export default function TrainerProfilePage() {
               </h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="text-xs font-medium text-neutral-400">
-                  Base location
-                  <input
+                  Base location (nearest area)
+                  <select
                     required
-                    value={profile.homeLocationName}
+                    value={
+                      isServiceArea(profile.homeLocationName)
+                        ? profile.homeLocationName
+                        : ""
+                    }
                     onChange={(e) => update("homeLocationName", e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-                  />
+                  >
+                    <option value="" disabled>
+                      Choose the area nearest to you
+                    </option>
+                    {SERVICE_AREAS.map((area) => (
+                      <option key={area} value={area}>
+                        {area}
+                      </option>
+                    ))}
+                  </select>
                 </label>
                 <label className="text-xs font-medium text-neutral-400">
                   Radius (km)

@@ -16,6 +16,8 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { sendEmail } from "@/lib/messaging";
+import { sessionPrice } from "@/lib/pricing";
+import { sendVerificationEmail } from "@/lib/email-verification";
 export const GET = api(async () => {
   const user = await currentUser();
   return { user: user ? publicUser(user) : null };
@@ -146,7 +148,7 @@ export const POST = api(async (req) => {
                     firstName,
                     lastName,
                     slug: `${firstName.toLowerCase().replace(/[^a-z0-9]/g, "")}-${randomBytes(6).toString("hex")}`,
-                    hourlyRate: 1000,
+                    hourlyRate: sessionPrice(0, 0).total,
                     homeLocationName: "",
                     specializations: [],
                     // Becomes PENDING once documents are uploaded for review.
@@ -178,7 +180,7 @@ export const POST = api(async (req) => {
       data: {
         userId: user.id,
         message:
-          "Welcome to Trainrr. Verify your account at /verify-account before your first booking.",
+          "Welcome to Trainrr. We emailed you a link to verify your account.",
         href: "/verify-account",
       },
     });
@@ -196,6 +198,12 @@ export const POST = api(async (req) => {
       });
     }
     await createSession(user.id);
+    // Email is verified at signup; the app stays on /verify-account until then.
+    try {
+      await sendVerificationEmail(user);
+    } catch (error) {
+      console.error("Signup verification email failed:", error);
+    }
   } else if (action === "login") {
     const user = await prisma.user.findUnique({ where: { email } });
     assert(

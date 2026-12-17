@@ -22,6 +22,16 @@ export function normalizePhone(value: string) {
     ? `+${trimmed.slice(2)}`
     : trimmed;
   const digits = international.replace(/\D/g, "");
+  if (digits.startsWith("91"))
+    assert(
+      /^91[6-9]\d{9}$/.test(digits),
+      "Enter a 10-digit Indian mobile number starting with 6, 7, 8 or 9.",
+    );
+  else
+    assert(
+      digits.length >= 8 && digits.length <= 15,
+      "Enter a valid mobile number with its country code.",
+    );
   return `+${digits}`;
 }
 export function hashPassword(password: string) {
@@ -107,6 +117,7 @@ export function publicUser(
     email: user.email,
     phone: user.phoneNumber,
     name: p ? `${p.firstName} ${p.lastName}` : "Administrator",
+    emailVerified: !!user.emailVerifiedAt,
     trainerStatus: user.trainerProfile?.verificationStatus ?? null,
     verified:
       !!user.emailVerifiedAt && (!!user.phoneVerifiedAt || !smsEnabled()),

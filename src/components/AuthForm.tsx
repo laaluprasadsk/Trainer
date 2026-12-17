@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Navbar } from "./layout/Navbar";
 import { request, Notice } from "./ui/marketplace";
 import { AuthUser, useAuth } from "@/lib/auth-context";
+import { PHONE_COUNTRIES, phoneProblem } from "@/lib/phone";
 export function AuthForm({
   mode,
 }: {
@@ -17,6 +18,12 @@ export function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [role, setRole] = useState<"CLIENT" | "TRAINER">("CLIENT");
+  const [countryCode, setCountryCode] = useState("+91");
+  const [nationalPhone, setNationalPhone] = useState("");
+  const phoneError =
+    nationalPhone.replace(/\D/g, "").length >= (countryCode === "+91" ? 10 : 8)
+      ? phoneProblem(countryCode, nationalPhone)
+      : "";
   useEffect(() => {
     // "Join as a trainer" links arrive with ?role=trainer.
     if (new URLSearchParams(window.location.search).get("role") === "trainer")
@@ -29,6 +36,14 @@ export function AuthForm({
     setBusy(true);
     setError("");
     const form = Object.fromEntries(new FormData(e.currentTarget));
+    if (mode === "register") {
+      const problem = phoneProblem(countryCode, nationalPhone);
+      if (problem) {
+        setError(problem);
+        setBusy(false);
+        return;
+      }
+    }
     if (
       (mode === "register" || mode === "reset") &&
       form.password !== form.confirmPassword
@@ -61,9 +76,7 @@ export function AuthForm({
             : "";
         router.push(
           mode === "register"
-            ? result.user.role === "CLIENT"
-              ? "/verify-account"
-              : "/dashboard/profile"
+            ? "/verify-account"
             : safeRequested ||
                 (result.user.role === "TRAINER"
                   ? "/dashboard"
@@ -120,17 +133,49 @@ export function AuthForm({
                   />
                 </label>
               </div>
-              <label className="field">
-                Phone with country code
+              <div className="field">
+                <span>Mobile number</span>
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Country code"
+                    value={countryCode}
+                    onChange={(e) => setCountryCode(e.target.value)}
+                    className="!w-auto shrink-0"
+                  >
+                    {PHONE_COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.flag} {c.code}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    aria-label="Mobile number"
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    placeholder={
+                      countryCode === "+91" ? "98765 43210" : "Mobile number"
+                    }
+                    autoComplete="tel-national"
+                    maxLength={15}
+                    value={nationalPhone}
+                    onChange={(e) =>
+                      setNationalPhone(e.target.value.replace(/[^\d\s]/g, ""))
+                    }
+                    className={phoneError ? "!border-red-400" : ""}
+                  />
+                </div>
                 <input
+                  type="hidden"
                   name="phone"
-                  type="tel"
-                  required
-                  placeholder="+919876543210"
-                  autoComplete="tel"
-                  maxLength={30}
+                  value={`${countryCode}${nationalPhone.replace(/\D/g, "")}`}
                 />
-              </label>
+                {phoneError && (
+                  <span className="text-xs font-semibold text-red-600">
+                    {phoneError}
+                  </span>
+                )}
+              </div>
               <fieldset>
                 <legend className="mb-2 text-sm font-semibold">
                   I want to

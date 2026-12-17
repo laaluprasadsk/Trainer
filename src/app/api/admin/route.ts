@@ -1,4 +1,5 @@
 import { api, assert, body, text } from "@/lib/http";
+import { sessionPrice } from "@/lib/pricing";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 export const GET = api(async () => {
@@ -101,6 +102,18 @@ export const POST = api(async (req) => {
           status: action === "APPROVE" ? "APPROVED" : "REJECTED",
           verifiedAt: action === "APPROVE" ? new Date() : null,
           adminReviewNote: note,
+        },
+      });
+      const approvedCertificates = await tx.certification.count({
+        where: { trainerId: target.trainerProfile.id, status: "APPROVED" },
+      });
+      await tx.trainerProfile.update({
+        where: { id: target.trainerProfile.id },
+        data: {
+          hourlyRate: sessionPrice(
+            target.trainerProfile.yearsExperience,
+            approvedCertificates,
+          ).total,
         },
       });
     } else {
