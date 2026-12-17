@@ -20,7 +20,7 @@ const LEVELS = [
   { label: "Very strong", color: "bg-emerald-600", text: "text-emerald-700" },
 ];
 
-function PasswordInput({
+export function PasswordInput({
   name,
   label,
   value,

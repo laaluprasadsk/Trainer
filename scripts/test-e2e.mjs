@@ -1346,6 +1346,96 @@ try {
     errors.length === 0,
     `no browser runtime errors (${errors.join("; ")})`,
   );
+  // Self-service account deletion.
+  const t1Booking = await db.booking.findFirstOrThrow({
+    where: { trainer: { userId: t1.json.user.id } },
+  });
+  await db.booking.update({
+    where: { id: t1Booking.id },
+    data: { status: "CONFIRMED" },
+  });
+  check(
+    (
+      await api("/api/account/delete", {
+        cookie: t1.cookie,
+        method: "POST",
+        data: { password, confirm: "DELETE" },
+      })
+    ).status === 409,
+    "account deletion is blocked while sessions are open",
+  );
+  await db.booking.update({
+    where: { id: t1Booking.id },
+    data: { status: t1Booking.status },
+  });
+  const leaver = await register("CLIENT", 77);
+  await db.user.update({
+    where: { id: leaver.json.user.id },
+    data: { emailVerifiedAt: new Date() },
+  });
+  check(
+    (
+      await api("/api/account/delete", {
+        cookie: leaver.cookie,
+        method: "POST",
+        data: { password: password + "x", confirm: "DELETE" },
+      })
+    ).status === 400,
+    "account deletion rejects a wrong password",
+  );
+  check(
+    (
+      await api("/api/account/delete", {
+        cookie: leaver.cookie,
+        method: "POST",
+        data: { password, confirm: "delete" },
+      })
+    ).status === 400,
+    "account deletion requires typing DELETE",
+  );
+  check(
+    (
+      await api("/api/account/delete", {
+        cookie: a.cookie,
+        method: "POST",
+        data: { password, confirm: "DELETE" },
+      })
+    ).status === 403,
+    "admin accounts cannot self-delete",
+  );
+  check(
+    (
+      await api("/api/account/delete", {
+        cookie: leaver.cookie,
+        method: "POST",
+        data: { password, confirm: "DELETE" },
+      })
+    ).status === 200,
+    "client can delete their own account",
+  );
+  const gone = await db.user.findUniqueOrThrow({
+    where: { id: leaver.json.user.id },
+    include: { clientProfile: true },
+  });
+  check(
+    gone.email !== "CLIENT77@example.test".toLowerCase() &&
+      gone.status === "SUSPENDED" &&
+      gone.clientProfile?.firstName === "Deleted",
+    "deleted account is anonymised and disabled",
+  );
+  check(
+    (await api("/api/bookings", { cookie: leaver.cookie })).status === 401,
+    "deleted account session is signed out",
+  );
+  check(
+    (
+      await api("/api/auth/login", {
+        method: "POST",
+        data: { email: "client77@example.test", password },
+      })
+    ).status !== 200,
+    "deleted account cannot sign in again",
+  );
   check(
     (
       await api("/api/admin", {
