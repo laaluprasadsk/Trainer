@@ -35,6 +35,14 @@ export function overlaps(
 ) {
   return a.startTime < b.endTime && b.startTime < a.endTime;
 }
+/** Online sessions cost clients half the trainer's hourly price. */
+export const ONLINE_PRICE_FACTOR = 0.5;
+
+/** Hourly price a client pays for a training method. */
+export function rateFor(hourlyRate: number, mode?: string | null) {
+  return mode === "ONLINE" ? hourlyRate * ONLINE_PRICE_FACTOR : hourlyRate;
+}
+
 export function pricing(
   rate: number,
   start: string,
@@ -42,7 +50,11 @@ export function pricing(
   commissionBps = 1500,
   /** Admin-set rupees per hour for this trainer; overrides the commission split. */
   payoutPerHour?: number | null,
+  /** Training method. Online sessions are half price, and so is the trainer's payout. */
+  mode?: string | null,
 ) {
+  rate = rateFor(rate, mode);
+  if (payoutPerHour != null) payoutPerHour = rateFor(payoutPerHour, mode);
   const minutes = (t: string) =>
     Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   const grossPaise = Math.round(

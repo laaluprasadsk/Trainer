@@ -591,7 +591,7 @@ try {
   const winner = attempts[0].status === 200 ? c1 : c2,
     loser = winner === c1 ? c2 : c1;
   const order = attempts.find((r) => r.status === 200).json;
-  check(order.amount === 100000, "server ignores client price tampering");
+  check(order.amount === 50000, "server ignores client price tampering (online is half price)");
   check(
     (
       await api("/api/bookings", {
@@ -808,7 +808,7 @@ try {
   );
   const earnings = await api("/api/trainers/payouts", { cookie: t1.cookie });
   check(
-    earnings.json.summary.earned === 850 && earnings.json.summary.paid === 0,
+    earnings.json.summary.earned === 425 && earnings.json.summary.paid === 0,
     "earnings derive from captured payment; completion does not fake payout",
   );
   check(
@@ -889,7 +889,7 @@ try {
       Number(secondBooking.slot.startTime.slice(3, 5))) /
     60;
   check(
-    Number(secondBooking.trainerPayout) === Math.min(700 * hours, Number(secondBooking.totalAmount)) &&
+    Number(secondBooking.trainerPayout) === Math.min(350 * hours, Number(secondBooking.totalAmount)) &&
       Number(secondBooking.platformFee) ===
         Number(secondBooking.totalAmount) - Number(secondBooking.trainerPayout),
     "new bookings use the admin-set payout",
@@ -1182,7 +1182,7 @@ try {
       refund: {
         entity: {
           payment_id: browserBooking.payment.gatewayPaymentId,
-          amount: 100000,
+          amount: Math.round(Number(browserBooking.totalAmount) * 100),
         },
       },
     },

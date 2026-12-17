@@ -43,3 +43,11 @@ test("pricing prorates duration and conserves paise", () => {
     Math.round(p.totalAmount * 100),
   );
 });
+test("online sessions are half price, with half the admin payout", () => {
+  const online = pricing(1000, "09:00", "10:00", 1500, 700, "ONLINE");
+  assert.deepEqual(online, { totalAmount: 500, platformFee: 150, trainerPayout: 350 });
+  const home = pricing(1000, "09:00", "10:00", 1500, 700, "CLIENT_HOME");
+  assert.deepEqual(home, { totalAmount: 1000, platformFee: 300, trainerPayout: 700 });
+  const commission = pricing(1000, "09:00", "10:00", 1500, null, "ONLINE");
+  assert.deepEqual(commission, { totalAmount: 500, platformFee: 75, trainerPayout: 425 });
+});

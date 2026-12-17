@@ -313,7 +313,8 @@ export default function HomePage() {
               <p className="mt-6 max-w-md text-lg leading-relaxed text-steel">
                 Trainrr sets every price from the trainer&apos;s experience.
                 Each approved certificate adds ₹{CERT_BONUS}, up to ₹
-                {MAX_CERT_BONUS}. You see the final price before you pay.
+                {MAX_CERT_BONUS}. Online sessions are half price. You see the final
+                price before you pay.
               </p>
             </div>
             <ul

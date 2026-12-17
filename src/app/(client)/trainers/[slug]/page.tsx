@@ -9,6 +9,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { SlotBookingWidget } from "@/components/booking/SlotBookingWidget";
 import { Footer } from "@/components/layout/Footer";
 import { initials } from "@/components/ui/marketplace";
+import { rateFor } from "@/lib/booking-domain";
 import { goalBlob, goalPlate, modeLabel, properName } from "@/lib/format";
 import {
   ArrowLeft,
@@ -150,6 +151,13 @@ export default async function TrainerProfilePage({
               <p className="font-display text-6xl font-black leading-none text-bolt">
                 ₹{Number(trainer.hourlyRate).toLocaleString("en-IN")}
               </p>
+              {trainer.acceptedSessionModes.includes("ONLINE") && (
+                <p className="mt-2 text-sm text-chalk/70">
+                  Online: ₹
+                  {rateFor(Number(trainer.hourlyRate), "ONLINE").toLocaleString("en-IN")}
+                  /hour (half price)
+                </p>
+              )}
             </div>
           </div>
           {trainer.specializations.length > 0 && (
