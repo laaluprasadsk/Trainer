@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/marketplace";
 import { useAuth } from "@/lib/auth-context";
 import { SERVICE_AREAS } from "@/lib/service-areas";
+import { rateFor } from "@/lib/booking-domain";
 import {
   SESSION_MODES,
   goalBlob,
@@ -331,6 +332,11 @@ function TrainerDirectory() {
                           {money(trainer.hourlyRate).replace(".00", "")}
                         </span>
                         <span className="text-sm text-steel"> /hour</span>
+                        {trainer.acceptedSessionModes.includes("ONLINE") && (
+                          <span className="block text-xs text-steel">
+                            Online {money(rateFor(trainer.hourlyRate, "ONLINE")).replace(".00", "")}
+                          </span>
+                        )}
                       </p>
                       <Link
                         href={`/trainers/${trainer.slug}`}

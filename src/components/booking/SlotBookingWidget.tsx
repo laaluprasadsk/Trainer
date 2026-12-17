@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { money, Notice, request } from "../ui/marketplace";
-import { pricing } from "@/lib/booking-domain";
+import { pricing, rateFor } from "@/lib/booking-domain";
 import { modeLabel } from "@/lib/format";
 type Options = {
   key: string;
@@ -54,7 +54,7 @@ export function SlotBookingWidget({
   const router = useRouter();
   const slot = slots.find((s) => s.id === selected);
   const quote = slot
-    ? pricing(hourlyRate, slot.startTime, slot.endTime)
+    ? pricing(hourlyRate, slot.startTime, slot.endTime, undefined, undefined, mode)
     : null;
   const durationMinutes = slot
     ? Number(slot.endTime.slice(0, 2)) * 60 +
@@ -154,6 +154,12 @@ export function SlotBookingWidget({
         <h2 className="text-3xl">Book a session</h2>
         <p className="mt-1 text-sm text-steel">
           With {trainerName} · {money(hourlyRate).replace(".00", "")} per hour
+          {modes.includes("ONLINE") && (
+            <>
+              {" "}· online{" "}
+              {money(rateFor(hourlyRate, "ONLINE")).replace(".00", "")}
+            </>
+          )}
         </p>
       </div>
       <Notice error={error} message={message} />
@@ -237,6 +243,7 @@ export function SlotBookingWidget({
               {modes.map((m) => (
                 <option key={m} value={m}>
                   {modeLabel(m)}
+                  {m === "ONLINE" ? " (half price)" : ""}
                 </option>
               ))}
             </select>
