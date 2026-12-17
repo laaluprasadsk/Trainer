@@ -84,10 +84,12 @@ export default function Page() {
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState("");
-  async function act(id: string, action: string) {
+  const [deleting, setDeleting] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  async function act(id: string, action: string, extra: object = {}) {
     setBusy(id);
     try {
-      await request("/api/admin", "POST", { id, action, note });
+      await request("/api/admin", "POST", { id, action, note, ...extra });
       await reload();
       setFailure("");
     } catch (e) {
@@ -253,8 +255,53 @@ export default function Page() {
                       >
                         {u.status === "SUSPENDED" ? "Reactivate" : "Suspend"}
                       </button>
+                      <button
+                        disabled={busy === u.id}
+                        className="nav-pill text-plate-red"
+                        onClick={() => {
+                          setDeleting(deleting === u.id ? "" : u.id);
+                          setConfirmText("");
+                        }}
+                      >
+                        Delete account
+                      </button>
                     </div>
                   </div>
+                  {deleting === u.id && (
+                    <div className="mt-4 rounded-2xl border border-plate-red/30 bg-plate-red/5 p-4 text-sm">
+                      <p className="font-semibold text-plate-red">
+                        This permanently erases their name, contact details,
+                        photos and documents, and they can&apos;t sign in again.
+                        Booking and payment records stay for your accounts.
+                      </p>
+                      <label className="field mt-3">
+                        Type DELETE to confirm
+                        <input
+                          value={confirmText}
+                          onChange={(e) => setConfirmText(e.target.value)}
+                          autoComplete="off"
+                        />
+                      </label>
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          disabled={confirmText !== "DELETE" || busy === u.id}
+                          className="inline-flex items-center rounded-xl bg-plate-red px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
+                          onClick={async () => {
+                            await act(u.id, "DELETE", { confirm: confirmText });
+                            setDeleting("");
+                          }}
+                        >
+                          Delete permanently
+                        </button>
+                        <button
+                          className="nav-pill"
+                          onClick={() => setDeleting("")}
+                        >
+                          Keep account
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {u.trainerProfile && (
                     <>
                       <p className="text-sm mt-4">{u.trainerProfile.bio}</p>
@@ -347,10 +394,23 @@ export default function Page() {
                       {b.payment.gatewayPaymentId || "Payment not completed"}
                     </p>
                     {b.payment.status === "REFUND_PENDING" && (
-                      <p className="text-amber-800 mt-2">
-                        Issue a full refund in the Razorpay dashboard. The
-                        verified refund webhook updates this record.
-                      </p>
+                      <div className="mt-2">
+                        <p className="text-amber-800">
+                          Issue a full refund in the Razorpay dashboard. The
+                          verified refund webhook updates this record.
+                        </p>
+                        <p className="mt-1 text-xs text-steel">
+                          Refunded some other way, or a test payment Razorpay
+                          won&apos;t refund? Close it here.
+                        </p>
+                        <button
+                          disabled={busy === b.id}
+                          className="nav-pill mt-2"
+                          onClick={() => act(b.id, "CLOSE_REFUND")}
+                        >
+                          Mark refund as settled
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
