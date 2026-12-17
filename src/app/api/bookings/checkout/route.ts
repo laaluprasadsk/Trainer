@@ -108,6 +108,7 @@ export const POST = api(async (req) => {
           slot.startTime,
           slot.endTime,
           settings?.commissionBps ?? 1500,
+          trainer.payoutPerHour == null ? null : Number(trainer.payoutPerHour),
         ),
         currency: trainer.currency,
         expiresAt: new Date(Date.now() + 600000),

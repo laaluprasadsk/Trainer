@@ -40,13 +40,19 @@ export function pricing(
   start: string,
   end: string,
   commissionBps = 1500,
+  /** Admin-set rupees per hour for this trainer; overrides the commission split. */
+  payoutPerHour?: number | null,
 ) {
   const minutes = (t: string) =>
     Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
   const grossPaise = Math.round(
     (rate * 100 * (minutes(end) - minutes(start))) / 60,
   );
-  const feePaise = Math.round((grossPaise * commissionBps) / 10000);
+  const hours = (minutes(end) - minutes(start)) / 60;
+  const feePaise =
+    payoutPerHour != null && payoutPerHour >= 0
+      ? Math.max(0, grossPaise - Math.min(grossPaise, Math.round(payoutPerHour * 100 * hours)))
+      : Math.round((grossPaise * commissionBps) / 10000);
   return {
     totalAmount: grossPaise / 100,
     platformFee: feePaise / 100,

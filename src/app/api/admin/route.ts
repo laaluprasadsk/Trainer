@@ -29,7 +29,7 @@ export const GET = api(async () => {
       take: 500,
     }),
   ]);
-  const [clients, trainers, pending, verified, total, completed, funds] =
+  const [clients, trainers, pending, verified, total, completed, funds, payoutAsks] =
     await Promise.all([
       prisma.user.count({ where: { role: "CLIENT" } }),
       prisma.user.count({ where: { role: "TRAINER" } }),
@@ -43,6 +43,7 @@ export const GET = api(async () => {
         where: { status: { in: ["HELD_IN_ESCROW", "TRANSFERRED"] } },
         _sum: { grossAmount: true, platformFee: true },
       }),
+      prisma.trainerProfile.count({ where: { payoutRequestedAt: { not: null } } }),
     ]);
   return {
     users,
@@ -51,6 +52,7 @@ export const GET = api(async () => {
       Clients: clients,
       Trainers: trainers,
       "Awaiting review": pending,
+      "Payout requests": payoutAsks,
       "Verified trainers": verified,
       "Total bookings": total,
       Completed: completed,
