@@ -171,7 +171,7 @@ export const POST = api(async (req) => {
       data: {
         userId: user.id,
         message:
-          "Welcome to Trainrr. Verify your email and phone at /verify-account before your first booking.",
+          "Welcome to Trainrr. Verify your account at /verify-account before your first booking.",
         href: "/verify-account",
       },
     });

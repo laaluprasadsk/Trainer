@@ -5,6 +5,7 @@ import { api, assert, body, HttpError, text } from "@/lib/http";
 import { activeWhere, expireHolds, trainerLock } from "@/lib/bookings";
 import { pricing, slotInstant } from "@/lib/booking-domain";
 import { gateway } from "@/lib/payments";
+import { smsEnabled } from "@/lib/messaging";
 
 function getProviderStatus(error: unknown) {
   if (!error || typeof error !== "object") return undefined;
@@ -18,8 +19,10 @@ export const POST = api(async (req) => {
   const u = await requireUser("CLIENT");
   assert(
     process.env.NODE_ENV !== "production" ||
-      (u.emailVerifiedAt && u.phoneVerifiedAt),
-    "Verify your email and phone at /verify-account before booking.",
+      (u.emailVerifiedAt && (u.phoneVerifiedAt || !smsEnabled())),
+    smsEnabled()
+      ? "Verify your email and phone at /verify-account before booking."
+      : "Verify your email at /verify-account before booking.",
     403,
   );
   assert(u.clientProfile, "Client profile missing.");
