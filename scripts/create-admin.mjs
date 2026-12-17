@@ -14,6 +14,14 @@ if (
   );
 const db = new PrismaClient();
 try {
+  const existing = await db.user.findFirst({
+    where: { OR: [{ email: ADMIN_EMAIL.toLowerCase() }, { phoneNumber: ADMIN_PHONE }] },
+    select: { id: true },
+  });
+  if (existing) {
+    console.log("Administrator already exists. Remove the ADMIN_* variables now.");
+    process.exit(0);
+  }
   const salt = randomBytes(16).toString("hex");
   await db.user.create({
     data: {
