@@ -873,17 +873,18 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(
     origin +
-      `/trainers?location=whitefield&specialization=Yoga&maxPrice=800&sort=price-asc`,
+      `/trainers?location=${encodeURIComponent("Whitefield, Bengaluru")}&specialization=Yoga&maxPrice=800&sort=price-asc`,
   );
   check(
-    (await page.getByLabel("Location").inputValue()) === "whitefield" &&
+    (await page.getByLabel("Location").inputValue()) ===
+      "Whitefield, Bengaluru" &&
       (await page.getByLabel("Specialization").inputValue()) === "Yoga" &&
       (await page.getByLabel("Maximum hourly price (₹)").inputValue()) ===
         "800" &&
       (await page.getByLabel("Sort results").inputValue()) === "price-asc",
     "trainer directory hydrates controls from URL filters",
   );
-  await page.getByLabel("Location").fill("");
+  await page.getByLabel("Location").selectOption("");
   await page.getByRole("button", { name: "Apply filters" }).click();
   await page.waitForURL(
     (url) =>
@@ -896,7 +897,8 @@ try {
   );
   await page.goBack();
   check(
-    (await page.getByLabel("Location").inputValue()) === "whitefield",
+    (await page.getByLabel("Location").inputValue()) ===
+      "Whitefield, Bengaluru",
     "browser back restores trainer filters",
   );
   // Exercise the actual forms and checkout widget as well as the API paths above.
