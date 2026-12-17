@@ -25,35 +25,34 @@
   --color-bolt: #c6ff00;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-chalk);
+  color: var(--color-rubber);
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
-:root { --background: #f7f9f8; --foreground: #172b28; }
-body { font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button, select { cursor: pointer; }
 button:disabled { cursor: wait; opacity: .55; }
-:focus-visible { outline: 3px solid #34d399; outline-offset: 3px; }
-.market-shell { width: min(1200px,100%); margin: auto; padding: 36px 20px 80px; }
-.panel { background: white; border: 1px solid #dce5e1; border-radius: 20px; padding: 24px; min-width: 0; }
-.button { display: inline-flex; align-items: center; justify-content:center; border-radius: 10px; background: #047857; color:white; padding: 11px 18px; font-size:14px; font-weight:700; gap:8px; }
-.button:hover { background:#065f46; }
-.nav-pill { border:1px solid #dce5e1; border-radius:10px; padding:9px 14px; background:white; font-size:14px; }
-.nav-pill:hover { background:#ecfdf5; }
+:focus-visible { outline: 3px solid var(--color-plate-blue); outline-offset: 3px; }
+::selection { background: var(--color-bolt); color: var(--color-rubber); }
+
+/* Headings everywhere read like gym signage, same as the landing page. Utilities still win. */
+@layer base {
+  h1 { font-family: var(--font-display); font-weight: 900; text-transform: uppercase; line-height: .92; letter-spacing: -0.005em; }
+  h2 { font-family: var(--font-display); font-weight: 800; line-height: 1.02; }
+}
+
+.market-shell { width: min(1200px,100%); margin: auto; padding: 40px 20px 96px; }
+.panel { background: white; border: 1px solid color-mix(in srgb, var(--color-rubber) 10%, transparent); border-radius: 24px; padding: 24px; min-width: 0; }
+.button { display: inline-flex; align-items: center; justify-content:center; border-radius: 12px; background: var(--color-rubber); color: var(--color-chalk); padding: 12px 20px; font-size:14px; font-weight:700; gap:8px; transition: background-color .15s; }
+.button:hover { background: black; }
+.nav-pill { border:1px solid color-mix(in srgb, var(--color-rubber) 15%, transparent); border-radius:12px; padding:9px 14px; background:white; font-size:14px; font-weight:600; }
+.nav-pill:hover { border-color: var(--color-rubber); }
 .field { display:flex; flex-direction:column; gap:8px; font-size:14px; font-weight:600; min-width:0; }
-.field input, .field select, .field textarea { width:100%; min-width:0; border:1px solid #cbd5e1; border-radius:10px; padding:11px 12px; background:white; color:#172b28; font-weight:400; }
-.eyebrow { color:#047857; font-size:11px; font-weight:800; letter-spacing:.18em; margin-bottom:12px; }
-.badge { display:inline-block; background:#ecfdf5; color:#065f46; padding:5px 9px; border-radius:7px; font-size:11px; font-weight:700; }
+.field input, .field select, .field textarea { width:100%; min-width:0; border:1px solid color-mix(in srgb, var(--color-rubber) 15%, transparent); border-radius:12px; padding:12px 14px; background: var(--color-chalk); color: var(--color-rubber); font-weight:500; transition: border-color .15s, background-color .15s; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--color-rubber); background: white; }
+.badge { display:inline-block; background: var(--color-chalk-deep); color: var(--color-rubber); padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700; }
 
 /* Landing: area ticker */
 @keyframes trainrr-marquee { to { transform: translateX(-50%); } }

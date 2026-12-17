@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
 import { Notice, request } from "@/components/ui/marketplace";
 export default function Page() {
   const [error, setError] = useState("");
@@ -26,41 +27,42 @@ export default function Page() {
   return (
     <>
       <Navbar />
-      <main className="market-shell">
-        <form onSubmit={submit} className="panel max-w-xl mx-auto space-y-5">
-          <p className="eyebrow">WE ARE HERE TO HELP</p>
-          <h1 className="text-3xl font-bold">Contact Trainrr</h1>
+      <main className="mx-auto grid max-w-7xl gap-12 px-4 pb-24 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1fr_minmax(0,520px)]">
+        <div>
+          <h1 className="text-[clamp(3rem,8vw,6rem)]">Talk to a human.</h1>
+          <p className="mt-6 max-w-md text-lg leading-relaxed text-steel">
+            Booking problem, payment question or want to coach with us? Send a
+            message and we&apos;ll reply within two business days.
+          </p>
+          <p className="mt-6 max-w-md text-sm text-steel">
+            Writing about a session? Add your booking ID so we can find it
+            fast.
+          </p>
+          {process.env.NEXT_PUBLIC_SUPPORT_EMAIL && (
+            <a
+              className="mt-8 inline-flex rounded-xl bg-white px-5 py-3 text-sm font-semibold ring-1 ring-rubber/10 hover:ring-rubber/40"
+              href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL}`}
+            >
+              {process.env.NEXT_PUBLIC_SUPPORT_EMAIL}
+            </a>
+          )}
+        </div>
+        <form onSubmit={submit} className="panel space-y-5 self-start p-7">
           <Notice error={error} message={message} />
           <label className="field">
             Your email
-            <input name="email" type="email" required />
+            <input name="email" type="email" required autoComplete="email" />
           </label>
           <label className="field">
             How can we help?
             <textarea name="message" required maxLength={2000} rows={6} />
           </label>
-          <button disabled={busy} className="button">
-            Send message
+          <button disabled={busy} className="button w-full">
+            {busy ? "Sending…" : "Send message"}
           </button>
-          <p className="text-sm text-slate-500">
-            {process.env.NEXT_PUBLIC_SUPPORT_EMAIL ? (
-              <>
-                You can also email{" "}
-                <a
-                  className="underline"
-                  href={`mailto:${process.env.NEXT_PUBLIC_SUPPORT_EMAIL}`}
-                >
-                  {process.env.NEXT_PUBLIC_SUPPORT_EMAIL}
-                </a>
-                .{" "}
-              </>
-            ) : (
-              "Use this form to reach the platform team. "
-            )}
-            We aim to respond within two business days.
-          </p>
         </form>
       </main>
+      <Footer />
     </>
   );
 }

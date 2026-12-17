@@ -99,19 +99,19 @@ function ProfileForm({
     <form onSubmit={save} className="panel mb-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold">Personal details</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-3xl font-extrabold">Personal details</h2>
+          <p className="text-sm text-steel">
             Trainers see your name and goals when you book.
           </p>
         </div>
         <div className="w-full max-w-[220px]">
           <div className="flex justify-between text-xs font-bold">
             <span>Profile strength</span>
-            <span className="text-emerald-700">{completeness}%</span>
+            <span className="text-plate-green">{completeness}%</span>
           </div>
-          <div className="mt-2 h-2 rounded-full bg-slate-200">
+          <div className="mt-2 h-2 rounded-full bg-chalk-deep">
             <div
-              className="h-2 rounded-full bg-gradient-to-r from-emerald-500 to-[#9be600] transition-all"
+              className="h-2 rounded-full bg-plate-green transition-all"
               style={{ width: `${completeness}%` }}
             />
           </div>
@@ -172,19 +172,19 @@ function ProfileForm({
         </label>
         <label className="field sm:col-span-2">
           <span className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-slate-400" /> Account email
+            <Mail className="h-4 w-4 text-steel/70" /> Account email
           </span>
           <input
             value={form.email}
             disabled
-            className="!bg-slate-50 !text-slate-500"
+            className="!bg-chalk !text-steel"
           />
         </label>
       </div>
       <div>
         <p className="text-sm font-semibold">
           Fitness goals{" "}
-          <span className="font-normal text-slate-400">
+          <span className="font-normal text-steel/70">
             ({form.fitnessGoals.length}/12)
           </span>
         </p>
@@ -192,7 +192,7 @@ function ProfileForm({
           {form.fitnessGoals.map((g) => (
             <span
               key={g}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#050807] py-1.5 pl-3 pr-1.5 text-sm font-semibold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-rubber py-1.5 pl-3 pr-1.5 text-sm font-semibold text-white"
             >
               {g}
               <button
@@ -217,7 +217,7 @@ function ProfileForm({
                 addGoal(goalDraft);
               }
             }}
-            className="min-w-[200px] flex-1 rounded-full border border-slate-300 px-4 py-1.5 text-sm"
+            className="min-w-[200px] flex-1 rounded-full border border-rubber/15 px-4 py-1.5 text-sm"
           />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -231,14 +231,14 @@ function ProfileForm({
               key={g}
               type="button"
               onClick={() => addGoal(g)}
-              className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-semibold text-slate-600 hover:border-emerald-500 hover:text-emerald-700"
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-rubber/15 px-3 py-1 text-xs font-semibold text-steel hover:border-rubber hover:text-plate-green"
             >
               <Plus className="h-3 w-3" /> {g}
             </button>
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-5">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-rubber/10 pt-5">
         {dirty && (
           <span className="text-xs font-semibold text-amber-600">
             Unsaved changes
@@ -269,7 +269,7 @@ export default function Page() {
       <Notice error={error} />
       <AvatarUpload />
       {loading && !data ? (
-        <div className="panel mb-6 h-72 animate-pulse bg-slate-100" />
+        <div className="panel mb-6 h-72 animate-pulse bg-chalk" />
       ) : (
         data && (
           <ProfileForm
@@ -279,12 +279,12 @@ export default function Page() {
           />
         )
       )}
-      <section className="panel mt-6 flex flex-wrap items-start gap-4 text-sm text-slate-600">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-600">
+      <section className="panel mt-6 flex flex-wrap items-start gap-4 text-sm text-steel">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-chalk text-steel">
           <Database className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold text-slate-900">Your data</h2>
+          <h2 className="text-2xl font-extrabold text-rubber">Your data</h2>
           <p className="mt-1">
             Ask for an email change, a copy of your data or a correction. You
             can delete your account yourself under Password &amp; security. Some

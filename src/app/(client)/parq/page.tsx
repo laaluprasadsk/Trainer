@@ -139,39 +139,39 @@ export default function ParqScreeningPage() {
 
   if (result) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+      <div className="min-h-screen bg-chalk flex flex-col font-sans">
         <Navbar />
         <main className="max-w-xl mx-auto px-4 py-16 flex-1 w-full text-center">
-          <div className="bg-white rounded-3xl p-8 border-2 border-emerald-500 shadow-xl">
+          <div className="bg-white rounded-3xl p-8 border-2 border-rubber shadow-xl">
             {result.isCleared ? (
               <>
-                <div className="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="w-16 h-16 bg-chalk-deep text-plate-green rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 className="w-10 h-10" />
                 </div>
-                <h1 className="text-2xl font-extrabold text-gray-900">
+                <h1 className="text-5xl font-black text-rubber">
                   Health Clearance Approved
                 </h1>
-                <p className="text-xs text-gray-600 mt-2">
+                <p className="text-xs text-steel mt-2">
                   You have cleared the Physical Activity Readiness Questionnaire
                   (PAR-Q). You can now book personal training sessions on
                   Trainrr.
                 </p>
 
-                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 my-6 text-center">
-                  <div className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
+                <div className="bg-chalk border border-rubber/15 rounded-2xl p-4 my-6 text-center">
+                  <div className="text-[11px] font-bold text-plate-green uppercase tracking-wider">
                     Clearance Certificate ID
                   </div>
-                  <div className="text-2xl font-black text-emerald-900 font-mono mt-1">
+                  <div className="text-2xl font-black text-rubber font-mono mt-1">
                     {result.waiverId}
                   </div>
-                  <div className="text-[10px] text-emerald-700 mt-1 font-medium">
+                  <div className="text-[10px] text-plate-green mt-1 font-medium">
                     Valid for 12 Months • Audited
                   </div>
                 </div>
 
                 <Link
                   href="/trainers"
-                  className="inline-flex items-center justify-center w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-200 transition"
+                  className="inline-flex items-center justify-center w-full py-3.5 bg-rubber hover:bg-black text-white font-bold text-xs rounded-xl shadow-md shadow-rubber/10 transition"
                 >
                   Explore Coaches & Book Session{" "}
                   <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -182,10 +182,10 @@ export default function ParqScreeningPage() {
                 <div className="w-16 h-16 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-4">
                   <AlertTriangle className="w-10 h-10" />
                 </div>
-                <h1 className="text-2xl font-extrabold text-gray-900">
+                <h1 className="text-5xl font-black text-rubber">
                   Medical Consultation Recommended
                 </h1>
-                <p className="text-xs text-gray-600 mt-2">
+                <p className="text-xs text-steel mt-2">
                   Based on your health answers, we recommend consulting a
                   licensed physician (MBBS) before starting vigorous workout
                   sessions.
@@ -203,7 +203,7 @@ export default function ParqScreeningPage() {
 
                 <Link
                   href="/trainers"
-                  className="inline-flex items-center justify-center w-full py-3.5 bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs rounded-xl transition"
+                  className="inline-flex items-center justify-center w-full py-3.5 bg-rubber hover:bg-black text-white font-bold text-xs rounded-xl transition"
                 >
                   Return to Coach Directory
                 </Link>
@@ -216,20 +216,20 @@ export default function ParqScreeningPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-chalk flex flex-col font-sans">
       <Navbar />
 
       {/* Header Banner */}
-      <section className="bg-gradient-to-br from-emerald-800 to-teal-900 text-white py-10 px-4 sm:px-6">
+      <section className="bg-rubber text-chalk py-10 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 rounded-full text-xs font-semibold text-emerald-200 mb-3">
-            <HeartPulse className="w-3.5 h-3.5 text-emerald-300" />
+          <div className="inline-flex items-center gap-1.5 bg-rubber/20 border border-bolt/50 px-3 py-1 rounded-full text-xs font-semibold text-bolt mb-3">
+            <HeartPulse className="w-3.5 h-3.5 text-bolt" />
             Standard Physical Activity Readiness Questionnaire (PAR-Q)
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="text-5xl sm:text-6xl font-black ">
             Client Health Screening & Safety Waiver
           </h1>
-          <p className="mt-2 text-emerald-100 text-xs sm:text-sm max-w-xl mx-auto">
+          <p className="mt-2 text-chalk text-xs sm:text-sm max-w-xl mx-auto">
             Please answer these 7 quick health questions before your first
             1-on-1 session to ensure your coach designs a safe, tailored
             program.
@@ -241,17 +241,17 @@ export default function ParqScreeningPage() {
       <main className="max-w-3xl mx-auto px-4 py-8 flex-1 w-full">
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-3xl border border-gray-200 shadow-sm p-6 sm:p-10 space-y-8"
+          className="bg-white rounded-3xl border border-rubber/10 shadow-sm p-6 sm:p-10 space-y-8"
         >
           {/* Client Details */}
           <div>
-            <h2 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-emerald-600" /> Client
+            <h2 className="text-xl font-extrabold text-rubber mb-4 flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-plate-green" /> Client
               Information
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
+                <label className="block text-xs font-bold text-steel mb-1">
                   Full Name *
                 </label>
                 <input
@@ -260,11 +260,11 @@ export default function ParqScreeningPage() {
                   placeholder="e.g. Arun Kumar"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:bg-white transition"
+                  className="w-full px-3.5 py-2.5 bg-chalk border border-rubber/10 rounded-xl text-xs outline-none focus:border-rubber focus:bg-white transition"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
+                <label className="block text-xs font-bold text-steel mb-1">
                   Email Address *
                 </label>
                 <input
@@ -273,11 +273,11 @@ export default function ParqScreeningPage() {
                   placeholder="arun@example.com"
                   value={clientEmail}
                   onChange={(e) => setClientEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:bg-white transition"
+                  className="w-full px-3.5 py-2.5 bg-chalk border border-rubber/10 rounded-xl text-xs outline-none focus:border-rubber focus:bg-white transition"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">
+                <label className="block text-xs font-bold text-steel mb-1">
                   Phone Number (+91) *
                 </label>
                 <input
@@ -286,18 +286,18 @@ export default function ParqScreeningPage() {
                   placeholder="+91 98765 43210"
                   value={clientPhone}
                   onChange={(e) => setClientPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:border-emerald-500 focus:bg-white transition"
+                  className="w-full px-3.5 py-2.5 bg-chalk border border-rubber/10 rounded-xl text-xs outline-none focus:border-rubber focus:bg-white transition"
                 />
               </div>
             </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-6">
-            <h2 className="text-base font-bold text-gray-900 mb-2 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-emerald-600" /> 7-Point Health
+          <div className="border-t border-rubber/10 pt-6">
+            <h2 className="text-xl font-extrabold text-rubber mb-2 flex items-center gap-2">
+              <Activity className="w-4 h-4 text-plate-green" /> 7-Point Health
               Readiness Checklist
             </h2>
-            <p className="text-xs text-gray-500 mb-6">
+            <p className="text-xs text-steel mb-6">
               Answer accurately based on your current physical health status:
             </p>
 
@@ -305,13 +305,13 @@ export default function ParqScreeningPage() {
               {PARQ_QUESTIONS.map((q) => (
                 <div
                   key={q.id}
-                  className="p-4 rounded-2xl border border-gray-200 bg-gray-50/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                  className="p-4 rounded-2xl border border-rubber/10 bg-chalk/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                 >
                   <div className="max-w-xl">
-                    <div className="text-xs font-bold text-gray-900 leading-snug">
+                    <div className="text-xs font-bold text-rubber leading-snug">
                       {q.question}
                     </div>
-                    <div className="text-[11px] text-gray-500 mt-1">
+                    <div className="text-[11px] text-steel mt-1">
                       {q.subtext}
                     </div>
                   </div>
@@ -322,8 +322,8 @@ export default function ParqScreeningPage() {
                       onClick={() => handleToggle(q.id, false)}
                       className={`px-4 py-1.5 rounded-xl text-xs font-bold border transition ${
                         answers[q.id] === false
-                          ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
-                          : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
+                          ? "bg-rubber text-white border-rubber shadow-sm"
+                          : "bg-white text-steel border-rubber/10 hover:bg-chalk"
                       }`}
                     >
                       NO
@@ -334,7 +334,7 @@ export default function ParqScreeningPage() {
                       className={`px-4 py-1.5 rounded-xl text-xs font-bold border transition ${
                         answers[q.id] === true
                           ? "bg-amber-600 text-white border-amber-600 shadow-sm"
-                          : "bg-white text-gray-700 border-gray-200 hover:bg-gray-100"
+                          : "bg-white text-steel border-rubber/10 hover:bg-chalk"
                       }`}
                     >
                       YES
@@ -346,12 +346,12 @@ export default function ParqScreeningPage() {
           </div>
 
           {/* Digital Liability Waiver */}
-          <div className="border-t border-gray-100 pt-6">
-            <h2 className="text-base font-bold text-gray-900 mb-3 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-emerald-600" /> Assumption of
+          <div className="border-t border-rubber/10 pt-6">
+            <h2 className="text-xl font-extrabold text-rubber mb-3 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-plate-green" /> Assumption of
               Risk & Liability Release
             </h2>
-            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-[11px] text-gray-600 max-h-32 overflow-y-auto leading-relaxed space-y-2">
+            <div className="bg-chalk border border-rubber/10 rounded-2xl p-4 text-[11px] text-steel max-h-32 overflow-y-auto leading-relaxed space-y-2">
               <p>
                 By enrolling in personal training sessions facilitated through
                 Trainrr, I acknowledge that physical exercise involves inherent
@@ -372,9 +372,9 @@ export default function ParqScreeningPage() {
                 required
                 checked={agreedWaiver}
                 onChange={(e) => setAgreedWaiver(e.target.checked)}
-                className="mt-1 w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500"
+                className="mt-1 w-4 h-4 text-plate-green rounded border-rubber/15 focus:ring-rubber"
               />
-              <span className="text-xs text-gray-700 font-medium">
+              <span className="text-xs text-steel font-medium">
                 I have read, understood, and digitally accept the{" "}
                 <strong>Assumption of Risk & Exercise Liability Waiver</strong>.{" "}
                 <Link className="underline" href="/privacy">
@@ -389,8 +389,8 @@ export default function ParqScreeningPage() {
             disabled={loading || !agreedWaiver}
             className={`w-full py-4 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg transition ${
               loading || !agreedWaiver
-                ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                : "bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white shadow-emerald-200"
+                ? "bg-chalk-deep text-steel/70 cursor-not-allowed"
+                : "bg-rubber hover:bg-black active:scale-98 text-white shadow-rubber/10"
             }`}
           >
             {loading

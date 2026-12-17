@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { PolicyPage } from "@/components/PolicyPage";
+
+export const metadata: Metadata = {
+  title: "Terms of service",
+  description: "The terms for clients and trainers using Trainrr.",
+};
 
 export default function TermsPage() {
   return (
     <PolicyPage
       title="Terms of Service"
-      intro="These draft terms explain the intended relationship between clients, trainers, and the Trainrr marketplace."
+      intro="These terms explain the relationship between clients, trainers, and the Trainrr marketplace."
       sections={[
         {
           title: "Marketplace role",
@@ -20,7 +26,7 @@ export default function TermsPage() {
         },
         {
           title: "Bookings and payments",
-          body: "The price, session method, date, time, platform fee, and applicable cancellation information are shown before checkout. A booking is confirmed only after server-side payment verification. Payment-provider and marketplace terms may also apply.",
+          body: "The price, session method, date, time and applicable cancellation information are shown before checkout. A booking is confirmed only after server-side payment verification. Payment-provider and marketplace terms may also apply.",
         },
         {
           title: "Conduct and support",

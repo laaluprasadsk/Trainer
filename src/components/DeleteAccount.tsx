@@ -40,8 +40,8 @@ export function DeleteAccount() {
           <Trash2 className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold">Delete account</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <h2 className="text-3xl font-extrabold">Delete account</h2>
+          <p className="mt-1 text-sm text-steel">
             Permanently erases your name, contact details, photo, documents and
             health answers, and signs you out everywhere. Past booking and
             payment records are kept without your personal details, as tax law

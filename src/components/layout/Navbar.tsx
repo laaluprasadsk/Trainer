@@ -1,21 +1,35 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth-context";
+
 export function Navbar() {
   const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const link = (href: string) =>
+    `transition-colors hover:text-rubber ${
+      pathname === href || pathname.startsWith(`${href}/`)
+        ? "text-rubber"
+        : "text-steel"
+    }`;
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 text-slate-900 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-rubber/10 bg-chalk/85 text-rubber backdrop-blur-xl">
       <nav
         aria-label="Main navigation"
-        className="max-w-7xl mx-auto px-4 sm:px-8 min-h-20 flex flex-wrap items-center justify-between gap-3 py-4"
+        className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8"
       >
         <Link href="/" aria-label="Trainrr home" className="text-xl">
           <Logo markClassName="h-10 w-10" />
         </Link>
-        <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm font-semibold">
-          <Link href="/trainers">Find trainers</Link>
-          <Link href="/how-it-works" className="hidden md:block">
+        <div className="flex items-center gap-4 text-sm font-semibold sm:gap-7">
+          <Link href="/trainers" className={link("/trainers")}>
+            Find trainers
+          </Link>
+          <Link
+            href="/how-it-works"
+            className={`hidden md:block ${link("/how-it-works")}`}
+          >
             How it works
           </Link>
           {user ? (
@@ -28,21 +42,28 @@ export function Navbar() {
                       ? "/dashboard"
                       : "/bookings"
                 }
+                className="rounded-xl bg-rubber px-4 py-2.5 font-bold text-chalk transition-colors hover:bg-black"
               >
-                My dashboard
+                Dashboard
               </Link>
-              <button onClick={logout} className="text-slate-500">
+              <button
+                onClick={logout}
+                className="text-steel hover:text-rubber"
+              >
                 Log out
               </button>
             </>
           ) : (
             <>
-              <Link href="/onboarding" className="hidden sm:block">
+              <Link
+                href="/onboarding"
+                className={`hidden sm:block ${link("/onboarding")}`}
+              >
                 Become a trainer
               </Link>
               <Link
                 href="/login"
-                className="rounded-xl bg-[#1e2421] px-4 py-2.5 font-bold text-white hover:bg-black"
+                className="rounded-xl bg-rubber px-4 py-2.5 font-bold text-chalk transition-colors hover:bg-black"
               >
                 Sign in
               </Link>

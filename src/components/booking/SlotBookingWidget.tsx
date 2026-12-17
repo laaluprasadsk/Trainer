@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { money, Notice, request } from "../ui/marketplace";
 import { pricing } from "@/lib/booking-domain";
+import { modeLabel } from "@/lib/format";
 type Options = {
   key: string;
   amount: number;
@@ -34,14 +35,12 @@ export function SlotBookingWidget({
   hourlyRate,
   slots,
   modes,
-  commissionBps,
 }: {
   trainerId: string;
   trainerName: string;
   hourlyRate: number;
   slots: { id: string; date: string; startTime: string; endTime: string }[];
   modes: string[];
-  commissionBps: number;
 }) {
   const dates = [...new Set(slots.map((s) => s.date))];
   const [date, setDate] = useState(dates[0] || "");
@@ -55,7 +54,7 @@ export function SlotBookingWidget({
   const router = useRouter();
   const slot = slots.find((s) => s.id === selected);
   const quote = slot
-    ? pricing(hourlyRate, slot.startTime, slot.endTime, commissionBps)
+    ? pricing(hourlyRate, slot.startTime, slot.endTime)
     : null;
   const durationMinutes = slot
     ? Number(slot.endTime.slice(0, 2)) * 60 +
@@ -150,53 +149,94 @@ export function SlotBookingWidget({
     }
   }
   return (
-    <section className="panel space-y-5">
+    <section className="space-y-5 rounded-3xl bg-white p-6 ring-1 ring-rubber/10">
       <div>
-        <p className="eyebrow">MAKE IT HAPPEN</p>
-        <h2 className="text-xl font-bold">Book with {trainerName}</h2>
-        <p className="mt-2 text-sm text-slate-500">
-          {money(hourlyRate)} / hour · Asia/Kolkata
+        <h2 className="text-3xl">Book a session</h2>
+        <p className="mt-1 text-sm text-steel">
+          With {trainerName} · {money(hourlyRate).replace(".00", "")} per hour
         </p>
       </div>
       <Notice error={error} message={message} />
       {!slots.length ? (
-        <p>No future slots published. Please check back later.</p>
+        <div className="rounded-2xl bg-chalk p-5 text-sm text-steel">
+          <p className="font-semibold text-rubber">No open slots right now.</p>
+          <p className="mt-1">
+            New times are added every week. Check back soon or browse other
+            trainers.
+          </p>
+          <Link href="/trainers" className="nav-pill mt-4 inline-flex">
+            Browse trainers
+          </Link>
+        </div>
       ) : (
         <>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Pick a day</legend>
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {dates.map((d) => {
+                const on = d === date;
+                const day = new Date(`${d}T00:00:00+05:30`);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    data-date={d}
+                    onClick={() => {
+                      setDate(d);
+                      setSelected("");
+                    }}
+                    aria-pressed={on}
+                    className={`flex w-16 shrink-0 flex-col items-center rounded-2xl py-2.5 transition ${
+                      on
+                        ? "bg-rubber text-chalk"
+                        : "bg-chalk text-rubber hover:bg-chalk-deep"
+                    }`}
+                  >
+                    <span className={`text-xs ${on ? "text-chalk/60" : "text-steel"}`}>
+                      {new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }).format(day)}
+                    </span>
+                    <span className="font-display text-2xl font-black leading-tight">
+                      {new Intl.DateTimeFormat("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" }).format(day)}
+                    </span>
+                    <span className={`text-xs ${on ? "text-chalk/60" : "text-steel"}`}>
+                      {new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "Asia/Kolkata" }).format(day)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Pick a time</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {slots
+                .filter((s) => s.date === date)
+                .map((s) => {
+                  const on = selected === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setSelected(s.id)}
+                      aria-pressed={on}
+                      className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                        on
+                          ? "bg-rubber text-chalk"
+                          : "bg-white ring-1 ring-rubber/15 hover:ring-rubber"
+                      }`}
+                    >
+                      {clock(s.startTime)}
+                    </button>
+                  );
+                })}
+            </div>
+          </fieldset>
           <label className="field">
-            Choose a date
-            <select
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                setSelected("");
-              }}
-            >
-              {dates.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            {slots
-              .filter((s) => s.date === date)
-              .map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => setSelected(s.id)}
-                  aria-pressed={selected === s.id}
-                  className={selected === s.id ? "button" : "nav-pill"}
-                >
-                  {s.startTime}–{s.endTime}
-                </button>
-              ))}
-          </div>
-          <label className="field">
-            Training method
+            Where
             <select value={mode} onChange={(e) => setMode(e.target.value)}>
               {modes.map((m) => (
                 <option key={m} value={m}>
-                  {m.replaceAll("_", " ")}
+                  {modeLabel(m)}
                 </option>
               ))}
             </select>
@@ -208,52 +248,63 @@ export function SlotBookingWidget({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 maxLength={500}
+                placeholder="Flat, street, area"
+                autoComplete="street-address"
               />
             </label>
           )}
-          <div className="border-t pt-4 flex justify-between font-bold">
-            <span>Final total</span>
-            <span>{quote ? money(quote.totalAmount) : "Select a slot"}</span>
-          </div>
           {slot && quote && (
-            <dl className="grid grid-cols-2 gap-2 text-sm text-slate-600">
-              <dt>Date and time</dt>
-              <dd className="text-right">
-                {slot.date}, {slot.startTime}–{slot.endTime} IST
-              </dd>
-              <dt>Duration</dt>
-              <dd className="text-right">{durationMinutes} minutes</dd>
-              <dt>Method / venue</dt>
-              <dd className="text-right">{mode.replaceAll("_", " ")}</dd>
-              <dt>Trainer session price</dt>
-              <dd className="text-right">{money(quote.totalAmount)}</dd>
-              <dt>Platform fee component</dt>
-              <dd className="text-right">
-                {money(quote.platformFee)} included
-              </dd>
-              <dt>Discount</dt>
-              <dd className="text-right">{money(0)}</dd>
-              <dt>Tax</dt>
-              <dd className="text-right">No separate charge</dd>
+            <dl className="space-y-2 rounded-2xl bg-chalk p-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-steel">When</dt>
+                <dd className="text-right font-semibold">
+                  {new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(`${slot.date}T00:00:00+05:30`))}
+                  , {clock(slot.startTime)} to {clock(slot.endTime)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-steel">Length</dt>
+                <dd className="font-semibold">{durationMinutes} minutes</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-steel">Where</dt>
+                <dd className="font-semibold">{modeLabel(mode)}</dd>
+              </div>
             </dl>
           )}
-          <p className="text-xs text-slate-500">
-            Price includes the platform commission. A reservation lasts 10
-            minutes. Cancellation requires 24 hours notice. Read the{" "}
-            <Link className="underline" href="/cancellation-refunds">
-              cancellation and refund policy
-            </Link>
-            .
-          </p>
+          <div className="flex items-end justify-between border-t border-rubber/10 pt-4">
+            <span className="text-sm font-semibold">Total</span>
+            <span className="font-display text-4xl font-black leading-none">
+              {quote ? money(quote.totalAmount).replace(".00", "") : "—"}
+            </span>
+          </div>
           <button
             disabled={busy || isLoading || !selected || !mode}
             onClick={checkout}
-            className="button w-full"
+            className="button w-full py-4 text-base"
           >
-            {busy ? "Payment in progress…" : "Review & pay securely"}
+            {busy
+              ? "Payment in progress…"
+              : selected
+                ? "Pay securely"
+                : "Pick a time to continue"}
           </button>
+          <p className="text-xs leading-relaxed text-steel">
+            Your slot is held for 10 minutes while you pay. Cancel at least 24
+            hours before for a refund.{" "}
+            <Link className="underline" href="/cancellation-refunds">
+              Refund policy
+            </Link>
+          </p>
         </>
       )}
     </section>
   );
+}
+
+/** "18:30" -> "6:30 pm" */
+function clock(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const suffix = h! >= 12 ? "pm" : "am";
+  return `${((h! + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${suffix}`;
 }

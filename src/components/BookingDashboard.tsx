@@ -1,4 +1,12 @@
 "use client";
+import {
+  bookingStatus,
+  clock,
+  modeLabel,
+  paymentStatus,
+  properName,
+  slotDay,
+} from "@/lib/format";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Check, Receipt, Upload } from "lucide-react";
@@ -186,7 +194,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
       <Metrics items={data?.overview || {}} />
       {trainer && <TrainerSetup overview={data?.overview} />}
       <div
-        className="mb-6 inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1"
+        className="mb-6 inline-flex flex-wrap gap-1 rounded-2xl border border-rubber/10 bg-white p-1"
         role="tablist"
       >
         {["Upcoming", "Completed", "Cancelled", "Payments"].map((t) => {
@@ -205,8 +213,8 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
               aria-selected={tab === t}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
                 tab === t
-                  ? "bg-[#050807] text-white"
-                  : "text-slate-600 hover:bg-slate-100"
+                  ? "bg-rubber text-white"
+                  : "text-steel hover:bg-chalk"
               }`}
               key={t}
               onClick={() => setTab(t)}
@@ -215,8 +223,8 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] ${
                   tab === t
-                    ? "bg-[#c6ff00] text-[#050807]"
-                    : "bg-slate-100 text-slate-500"
+                    ? "bg-bolt text-rubber"
+                    : "bg-chalk text-steel"
                 }`}
               >
                 {count}
@@ -230,13 +238,13 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
           {[0, 1].map((i) => (
             <div
               key={i}
-              className="h-36 animate-pulse rounded-3xl bg-slate-200/60"
+              className="h-36 animate-pulse rounded-3xl bg-chalk-deep"
             />
           ))}
         </div>
       ) : !filtered.length ? (
         <Empty icon={tab === "Payments" ? Receipt : CalendarDays}>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-2xl font-extrabold text-rubber">
             {tab === "Upcoming"
               ? trainer
                 ? "No upcoming sessions yet"
@@ -265,7 +273,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
         <div className="space-y-4">
           {filtered.map((b) => (
             <article
-              className="panel transition hover:shadow-lg hover:shadow-emerald-950/5"
+              className="panel transition hover:shadow-lg hover:shadow-rubber/10"
               key={b.id}
             >
               <div className="flex flex-col sm:flex-row justify-between gap-5">
@@ -273,38 +281,39 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                   <DateBlock date={b.slot.slotDate} />
                   <div className="min-w-0">
                     <span className="badge">
-                      {cancelled(b)
-                        ? "CANCELLED / EXPIRED"
-                        : b.status.replaceAll("_", " ")}
+                      {cancelled(b) && b.status === "PENDING_PAYMENT"
+                        ? "Expired"
+                        : bookingStatus(b.status)}
                     </span>
-                    <h2 className="text-xl font-bold mt-3">
-                      {trainer
-                        ? `${b.client.firstName} ${b.client.lastName}`
-                        : `${b.trainer.firstName} ${b.trainer.lastName}`}
+                    <h2 className="text-3xl font-extrabold mt-3">
+                      {properName(
+                        trainer
+                          ? `${b.client.firstName} ${b.client.lastName}`
+                          : `${b.trainer.firstName} ${b.trainer.lastName}`,
+                      )}
                     </h2>
-                    <p className="text-sm text-slate-600 mt-2">
-                      {b.slot.slotDate.slice(0, 10)} · {b.slot.startTime}–
-                      {b.slot.endTime} IST
+                    <p className="text-sm text-steel mt-2">
+                      {slotDay(b.slot.slotDate)} · {clock(b.slot.startTime)} to{" "}
+                      {clock(b.slot.endTime)}
                     </p>
-                    <p className="text-sm text-slate-500 mt-1">
-                      {b.locationType.replaceAll("_", " ")} ·{" "}
+                    <p className="text-sm text-steel mt-1">
+                      {modeLabel(b.locationType)} ·{" "}
                       {money(b.totalAmount)}
                     </p>
-                    <p className="text-xs text-slate-500 break-all mt-2">
+                    <p className="text-xs text-steel break-all mt-2">
                       Booking {b.id}
                     </p>
                     {!trainer && (
                       <Link
-                        className="mt-2 inline-block text-sm text-emerald-700 underline"
+                        className="mt-2 inline-block text-sm text-plate-green underline"
                         href={`/bookings/${b.id}`}
                       >
                         View booking details
                       </Link>
                     )}
-                    <p className="text-xs text-slate-500 break-all mt-2">
+                    <p className="text-xs text-steel break-all mt-2">
                       Payment:{" "}
-                      {b.payment?.status.replaceAll("_", " ") ||
-                        "Not initiated"}
+                      {paymentStatus(b.payment?.status)}
                       {b.payment?.gatewayPaymentId
                         ? ` · ${b.payment.gatewayPaymentId}`
                         : ""}
@@ -340,7 +349,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                         maxLength={4}
                         required
                         placeholder="0000"
-                        className="w-24 rounded-[10px] border border-slate-300 bg-white px-3 py-2.5 text-center font-mono tracking-[0.3em]"
+                        className="w-24 rounded-[10px] border border-rubber/15 bg-white px-3 py-2.5 text-center font-mono tracking-[0.3em]"
                         value={otp[b.id] || ""}
                         onChange={(e) =>
                           setOtp({
@@ -364,7 +373,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                     </button>
                   )}
                   {!trainer && b.status === "CONFIRMED" && b.sessionOtp && (
-                    <span className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900">
+                    <span className="rounded-xl bg-chalk px-3 py-2 text-sm font-semibold text-rubber">
                       Session code:{" "}
                       <span className="font-mono tracking-widest">
                         {b.sessionOtp}
@@ -462,7 +471,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-steel">
                       No replacement times of the same duration are available.
                     </p>
                   )}
@@ -491,7 +500,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
       )}
       <section className="panel mt-8">
         <div className="flex justify-between gap-3">
-          <h2 className="text-xl font-bold">
+          <h2 className="text-3xl font-extrabold">
             Notifications
             {!!notifications.data?.notifications.filter((item) => !item.read)
               .length && (
@@ -505,7 +514,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
             )}
           </h2>
           <button
-            className="text-sm text-emerald-700"
+            className="text-sm text-plate-green"
             disabled={
               !notifications.data?.notifications.some((item) => !item.read)
             }
@@ -519,11 +528,11 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
           notifications.data.notifications.map((n) => (
             <div
               key={n.id}
-              className={`flex flex-col gap-1 border-b py-3 text-sm last:border-0 sm:flex-row sm:items-center sm:justify-between ${n.read ? "text-slate-500" : "font-semibold"}`}
+              className={`flex flex-col gap-1 border-b py-3 text-sm last:border-0 sm:flex-row sm:items-center sm:justify-between ${n.read ? "text-steel" : "font-semibold"}`}
             >
               <div>
                 {n.href ? <Link href={n.href}>{n.message}</Link> : n.message}
-                <p className="mt-1 text-xs font-normal text-slate-400">
+                <p className="mt-1 text-xs font-normal text-steel/70">
                   {new Intl.DateTimeFormat("en-IN", {
                     dateStyle: "medium",
                     timeStyle: "short",
@@ -533,7 +542,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
               </div>
               {!n.read && (
                 <button
-                  className="text-left text-xs text-emerald-700"
+                  className="text-left text-xs text-plate-green"
                   onClick={() => markNotificationsRead(n.id)}
                 >
                   Mark as read
@@ -542,7 +551,7 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
             </div>
           ))
         ) : (
-          <p className="text-sm text-slate-500 mt-4">You are all caught up.</p>
+          <p className="text-sm text-steel mt-4">You are all caught up.</p>
         )}
       </section>
     </Shell>
@@ -556,8 +565,8 @@ function DateBlock({ date }: { date: string }) {
       d,
     );
   return (
-    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#050807] text-white">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-[#c6ff00]">
+    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-rubber text-white">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-bolt">
         {part({ month: "short" })}
       </span>
       <span className="text-2xl font-black leading-none">
@@ -592,8 +601,8 @@ function TrainerSetup({
     <section className="panel mb-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">Get listed on Trainrr</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-extrabold">Get listed on Trainrr</h2>
+          <p className="text-sm text-steel">
             Clients can find and book you once these are done.
           </p>
         </div>
@@ -608,13 +617,13 @@ function TrainerSetup({
               href={s.href}
               className={`flex h-full items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold ${
                 s.done
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-                  : "border-slate-200 text-slate-600 hover:border-emerald-400"
+                  ? "border-rubber/15 bg-chalk text-rubber"
+                  : "border-rubber/10 text-steel hover:border-bolt/50"
               }`}
             >
               <span
                 className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${
-                  s.done ? "bg-emerald-600 text-white" : "bg-slate-100"
+                  s.done ? "bg-rubber text-white" : "bg-chalk"
                 }`}
               >
                 {s.done ? <Check className="h-4 w-4" /> : i + 1}

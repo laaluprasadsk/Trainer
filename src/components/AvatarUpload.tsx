@@ -57,8 +57,8 @@ export function AvatarUpload() {
           </span>
         </button>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold">{user?.name || "Profile photo"}</h2>
-          <p className="text-sm text-slate-500">
+          <h2 className="text-2xl font-extrabold">{user?.name || "Profile photo"}</h2>
+          <p className="text-sm text-steel">
             Public photo · PNG or JPEG, up to 2 MB ·{" "}
             <Link className="underline" href="/privacy">
               How we use it
