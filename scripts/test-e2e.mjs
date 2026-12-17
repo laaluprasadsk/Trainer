@@ -50,6 +50,26 @@ async function api(
     cookie: r.headers.get("set-cookie")?.split(";")[0] || "",
   };
 }
+/** Client requests, trainer accepts, client opens checkout. */
+async function requestAcceptPay(clientCookie, trainerCookie, data) {
+  const asked = await api("/api/bookings/request", {
+    cookie: clientCookie,
+    method: "POST",
+    data,
+  });
+  if (asked.status !== 200) return asked;
+  const accepted = await api("/api/bookings", {
+    cookie: trainerCookie,
+    method: "PATCH",
+    data: { id: asked.json.bookingId, action: "ACCEPT" },
+  });
+  if (accepted.status !== 200) return accepted;
+  return api("/api/bookings/checkout", {
+    cookie: clientCookie,
+    method: "POST",
+    data: { bookingId: asked.json.bookingId },
+  });
+}
 async function register(role, index) {
   const r = await api("/api/auth/register", {
     method: "POST",
@@ -576,7 +596,7 @@ try {
   });
   const attempts = await Promise.all(
     [c1, c2].map((c) =>
-      api("/api/bookings/checkout", {
+      api("/api/bookings/request", {
         cookie: c.cookie,
         method: "POST",
         data: { slotId: slots[0].id, locationType: "ONLINE", totalAmount: 1 },
@@ -586,11 +606,75 @@ try {
   check(
     attempts.filter((r) => r.status === 200).length === 1 &&
       attempts.filter((r) => r.status === 409).length === 1,
-    `concurrent checkout: exactly one client wins (${attempts.map((r) => `${r.status}:${r.json.error || "ok"}`).join("/")})`,
+    `concurrent booking requests: exactly one client wins (${attempts.map((r) => `${r.status}:${r.json.error || "ok"}`).join("/")})`,
   );
   const winner = attempts[0].status === 200 ? c1 : c2,
     loser = winner === c1 ? c2 : c1;
-  const order = attempts.find((r) => r.status === 200).json;
+  const asked = attempts.find((r) => r.status === 200).json;
+  check(asked.status === "REQUESTED", "a booking starts as a request to the trainer");
+  check(
+    (
+      await api("/api/bookings/checkout", {
+        cookie: winner.cookie,
+        method: "POST",
+        data: { bookingId: asked.bookingId },
+      })
+    ).status === 409,
+    "client cannot pay before the trainer accepts",
+  );
+  check(
+    (await db.notification.count({
+      where: { message: { contains: "New booking request" } },
+    })) === 1,
+    "trainer is notified of the new request",
+  );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: winner.cookie,
+        method: "PATCH",
+        data: { id: asked.bookingId, action: "ACCEPT" },
+      })
+    ).status === 403,
+    "client cannot accept their own request",
+  );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t2.cookie,
+        method: "PATCH",
+        data: { id: asked.bookingId, action: "ACCEPT" },
+      })
+    ).status === 404,
+    "another trainer cannot accept the request",
+  );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { id: asked.bookingId, action: "ACCEPT" },
+      })
+    ).status === 200,
+    "trainer accepts the request",
+  );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { id: asked.bookingId, action: "DECLINE" },
+      })
+    ).status === 409,
+    "an accepted request cannot be declined afterwards",
+  );
+  const paying = await api("/api/bookings/checkout", {
+    cookie: winner.cookie,
+    method: "POST",
+    data: { bookingId: asked.bookingId },
+  });
+  check(paying.status === 200, "client can pay once the trainer accepts");
+  const order = paying.json;
   check(order.amount === 50000, "server ignores client price tampering (online is half price)");
   check(
     (
@@ -872,10 +956,9 @@ try {
     afterSet.json.payoutPerHour === 700 && afterSet.json.request === null,
     "trainer sees the new payout and the request is closed",
   );
-  const second = await api("/api/bookings/checkout", {
-    cookie: c1.cookie,
-    method: "POST",
-    data: { slotId: slots[1].id, locationType: "ONLINE" },
+  const second = await requestAcceptPay(c1.cookie, t1.cookie, {
+    slotId: slots[1].id,
+    locationType: "ONLINE",
   });
   check(second.status === 200, "another available slot can be booked");
   const secondBooking = await db.booking.findUniqueOrThrow({
@@ -905,7 +988,7 @@ try {
     where: { id: second.json.bookingId },
     data: { expiresAt: new Date(Date.now() - 1000) },
   });
-  const replacement = await api("/api/bookings/checkout", {
+  const replacement = await api("/api/bookings/request", {
     cookie: c2.cookie,
     method: "POST",
     data: { slotId: slots[1].id, locationType: "ONLINE" },
@@ -950,6 +1033,93 @@ try {
     ).status === "REFUND_PENDING",
     "late capture queued for refund review",
   );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: {
+          id: replacement.json.bookingId,
+          action: "DECLINE",
+          note: "Fully booked that morning",
+        },
+      })
+    ).status === 200 &&
+      (await db.booking.findUnique({ where: { id: replacement.json.bookingId } }))
+        .status === "DECLINED",
+    "trainer declines a request with a note",
+  );
+  check(
+    (await db.notification.count({
+      where: { message: { contains: "Fully booked that morning" } },
+    })) === 1,
+    "client is told why the request was declined",
+  );
+  await db.trainerProfile.update({
+    where: { id: trainer.id },
+    data: { acceptedSessionModes: ["ONLINE", "PUBLIC_PARK"] },
+  });
+  check(
+    (
+      await api("/api/bookings/request", {
+        cookie: c2.cookie,
+        method: "POST",
+        data: {
+          slotId: slots[1].id,
+          locationType: "PUBLIC_PARK",
+          addressText: "Main gate",
+        },
+      })
+    ).status === 400,
+    "in-person requests need the client's area",
+  );
+  const nearby = await api("/api/bookings/request", {
+    cookie: c2.cookie,
+    method: "POST",
+    data: {
+      slotId: slots[1].id,
+      locationType: "PUBLIC_PARK",
+      addressText: "Main gate, Peenya park",
+      area: "Peenya, Bengaluru",
+    },
+  });
+  check(nearby.status === 200, "declined slot can be requested again");
+  const trainerSees = (
+    await api("/api/bookings", { cookie: t1.cookie })
+  ).json.bookings.find((b) => b.id === nearby.json.bookingId);
+  check(
+    trainerSees.area === "Peenya, Bengaluru" &&
+      trainerSees.distanceKm >= 12 &&
+      trainerSees.distanceKm <= 25 &&
+      trainerSees.addressText === null,
+    `trainer sees client area and distance, not the address (${trainerSees.distanceKm} km)`,
+  );
+  check(
+    (await db.notification.count({
+      where: { message: { contains: "about " + trainerSees.distanceKm + " km from you" } },
+    })) === 1,
+    "new request notification tells the trainer the distance",
+  );
+  await db.booking.update({
+    where: { id: nearby.json.bookingId },
+    data: { expiresAt: new Date(Date.now() - 1000) },
+  });
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { id: nearby.json.bookingId, action: "ACCEPT" },
+      })
+    ).status === 409 &&
+      (await db.booking.findUnique({ where: { id: nearby.json.bookingId } }))
+        .status === "DECLINED",
+    "unanswered requests expire and free the slot",
+  );
+  await db.trainerProfile.update({
+    where: { id: trainer.id },
+    data: { acceptedSessionModes: ["ONLINE"] },
+  });
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const browserContext = await browser.newContext();
   const page = await browserContext.newPage();
@@ -1101,7 +1271,28 @@ try {
     .getByRole("button", { name: "12:00 pm", exact: true })
     .click();
   await bookingMain
-    .getByRole("button", { name: "Pay securely", exact: true })
+    .getByRole("button", { name: "Send booking request", exact: true })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Request sent." })
+    .waitFor({ timeout: 15000 });
+  const browserRequest = await db.booking.findFirstOrThrow({
+    where: { clientId: browserUser.clientProfile.id, status: "REQUESTED" },
+  });
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { id: browserRequest.id, action: "ACCEPT" },
+      })
+    ).status === 200,
+    "browser request accepted by the trainer",
+  );
+  await page.reload();
+  await page
+    .getByRole("button", { name: /^Pay .* securely$/ })
     .click();
   await page
     .getByRole("status")
@@ -1109,7 +1300,7 @@ try {
     .waitFor({ timeout: 15000 });
   check(
     true,
-    "browser slot selection → checkout → server payment fetch → confirmation",
+    "browser slot selection → request → trainer accepts → payment → confirmation",
   );
   const browserBooking = await db.booking.findFirstOrThrow({
     where: { clientId: browserUser.clientProfile.id },

@@ -35,6 +35,8 @@ enum SlotStatus {
 }
 
 enum BookingStatus {
+  REQUESTED
+  DECLINED
   PENDING_PAYMENT
   CONFIRMED
   IN_PROGRESS
@@ -184,6 +186,8 @@ model Booking {
   status              BookingStatus       @default(PENDING_PAYMENT)
   locationType        SessionLocationType @map("location_type")
   addressText         String?             @map("address_text")
+  /// Service area the client trains in; the trainer sees the distance to it.
+  area                String?
   totalAmount         Decimal             @map("total_amount") @db.Decimal(10, 2)
   platformFee         Decimal             @map("platform_fee") @db.Decimal(10, 2)
   trainerPayout       Decimal             @map("trainer_payout") @db.Decimal(10, 2)

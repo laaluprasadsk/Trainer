@@ -6,7 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "Find a verified trainer, book a slot that fits your day, pay securely and start with a one-time session code.",
+    "Find a verified trainer, request a slot, pay once they accept and start with a one-time session code.",
 };
 
 const CLIENT_STEPS = [
@@ -15,8 +15,8 @@ const CLIENT_STEPS = [
     body: "Filter by area, goal, training method and price. Every trainer you see has had their certificates and ID checked by our team.",
   },
   {
-    title: "Book a real slot",
-    body: "You only see times the trainer has actually opened. Pay securely through Razorpay and the slot is yours.",
+    title: "Request a real slot",
+    body: "You only see times the trainer has actually opened. Send a request with your area; once the trainer accepts, pay securely through Razorpay and the slot is yours.",
   },
   {
     title: "Share your code at the door",
@@ -39,7 +39,7 @@ const TRAINER_STEPS = [
   },
   {
     title: "Open your hours",
-    body: "Publish the slots you want to coach. Clients book them, you train, you get paid for every completed session.",
+    body: "Publish the slots you want to coach. Clients request them, you see how far away they are and accept the ones that work, then you get paid for every completed session.",
   },
 ];
 

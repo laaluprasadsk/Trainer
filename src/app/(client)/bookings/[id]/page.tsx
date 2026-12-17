@@ -13,6 +13,8 @@ import { prisma } from "@/lib/prisma";
 import { slotInstant } from "@/lib/booking-domain";
 import { newSessionOtp } from "@/lib/bookings";
 import { PrintReceiptButton } from "@/components/PrintReceiptButton";
+import { PayButton } from "@/components/booking/PayButton";
+import { expireHolds } from "@/lib/bookings";
 import { Navbar } from "@/components/layout/Navbar";
 
 const money = (value: number | string) =>
@@ -25,7 +27,7 @@ export default async function BookingDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ confirmed?: string }>;
+  searchParams: Promise<{ confirmed?: string; requested?: string }>;
 }) {
   const user = await currentUser();
   const { id } = await params;
@@ -36,6 +38,31 @@ export default async function BookingDetailPage({
       })
     : null;
   if (!booking) notFound();
+  // Close out a request or payment window that ran out, so the page tells the truth.
+  if (
+    ["REQUESTED", "PENDING_PAYMENT"].includes(booking.status) &&
+    booking.expiresAt &&
+    booking.expiresAt <= new Date()
+  ) {
+    await prisma.$transaction((tx) => expireHolds(tx, booking.trainerId));
+    const fresh = await prisma.booking.findUnique({ where: { id: booking.id } });
+    if (fresh) {
+      booking.status = fresh.status;
+      booking.trainerResponseNote = fresh.trainerResponseNote;
+    }
+  }
+  const trainerFirst = properName(booking.trainer.firstName);
+  const by = booking.expiresAt
+    ? new Intl.DateTimeFormat("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata",
+      }).format(booking.expiresAt)
+    : "";
   // Bookings confirmed before session codes existed get one on first view.
   if (booking.status === "CONFIRMED" && !booking.sessionOtp) {
     await prisma.booking.updateMany({
@@ -91,6 +118,60 @@ export default async function BookingDetailPage({
             </p>
           </div>
         )}
+        {booking.status === "REQUESTED" && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl bg-rubber p-6 text-chalk"
+          >
+            <h1 className="text-5xl font-black">
+              {query.requested === "1" ? "Request sent." : "Waiting for your trainer."}
+            </h1>
+            <p className="mt-2 text-chalk/75">
+              {trainerFirst} checks your area and answers by {by} IST. You pay
+              only after they accept. Nothing has been charged.
+            </p>
+          </div>
+        )}
+        {booking.status === "PENDING_PAYMENT" && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl border border-bolt bg-white p-6 text-rubber"
+          >
+            <h1 className="text-5xl font-black">{trainerFirst} accepted.</h1>
+            <p className="mt-2 text-steel">
+              Pay by {by} IST to confirm the session. After that the slot is
+              released.
+            </p>
+            {booking.trainerResponseNote && (
+              <p className="mt-2 text-sm">
+                Note from {trainerFirst}: {booking.trainerResponseNote}
+              </p>
+            )}
+            <div className="mt-4">
+              <PayButton
+                bookingId={booking.id}
+                label={`Pay ${money(booking.totalAmount.toString()).replace(".00", "")} securely`}
+              />
+            </div>
+          </div>
+        )}
+        {booking.status === "DECLINED" && (
+          <div
+            role="status"
+            className="mb-6 rounded-2xl bg-chalk-deep p-6 text-rubber"
+          >
+            <h1 className="text-4xl font-black">
+              {trainerFirst} can&apos;t take this one.
+            </h1>
+            <p className="mt-2 text-steel">
+              {booking.trainerResponseNote || "The request was declined."} You
+              were not charged.
+            </p>
+            <Link href={`/trainers/${booking.trainer.slug}`} className="button mt-4">
+              Pick another time
+            </Link>
+          </div>
+        )}
         {booking.status === "CONFIRMED" && booking.sessionOtp && (
           <section
             aria-labelledby="session-code"
@@ -143,6 +224,7 @@ export default async function BookingDetailPage({
             <dt className="font-semibold">Method / venue</dt>
             <dd>
               {modeLabel(booking.locationType)}
+              {booking.area ? ` · ${booking.area.replace(", Bengaluru", "")}` : ""}
               {booking.addressText ? ` · ${booking.addressText}` : ""}
             </dd>
             <dt className="font-semibold">Final price</dt>

@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
     } as const;
     const [requests, activeBookings, notes] = await Promise.all([
       prisma.booking.findMany({
-        where: { trainerId: trainer.id, status: "PENDING_PAYMENT" },
+        where: { trainerId: trainer.id, status: "REQUESTED" },
         include: bookingInclude,
         orderBy: { createdAt: "asc" },
       }),

@@ -71,7 +71,9 @@ export const goalPlate = (goal: string) =>
   GOAL_PLATE[goal] ?? "bg-plate-grey";
 
 const BOOKING_STATUS: Record<string, string> = {
-  PENDING_PAYMENT: "Awaiting payment",
+  PENDING_PAYMENT: "Accepted, pay to confirm",
+  REQUESTED: "Waiting for trainer",
+  DECLINED: "Declined",
   CONFIRMED: "Confirmed",
   IN_PROGRESS: "In progress",
   COMPLETED: "Completed",

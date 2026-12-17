@@ -1,3 +1,4 @@
+import { deliverSoon } from "@/lib/delivery";
 import { api, assert } from "@/lib/http";
 import { validSignature, capturePayment } from "@/lib/payments";
 import { prisma } from "@/lib/prisma";
@@ -21,7 +22,10 @@ export const POST = api(async (req) => {
   );
   const event = JSON.parse(raw);
   const p = event.payload?.payment?.entity;
-  if (event.event === "payment.captured" && p) await capturePayment(p);
+  if (event.event === "payment.captured" && p) {
+    deliverSoon();
+    await capturePayment(p);
+  }
   if (event.event === "payment.failed" && p?.order_id) {
     await prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findUnique({

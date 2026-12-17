@@ -52,7 +52,10 @@ export async function eraseAccount(u: Account) {
         data: { addressText: null },
       });
       await tx.booking.updateMany({
-        where: { clientId: client.id, status: "PENDING_PAYMENT" },
+        where: {
+          clientId: client.id,
+          status: { in: ["REQUESTED", "PENDING_PAYMENT"] },
+        },
         data: { status: "CANCELLED_BY_CLIENT" },
       });
       await tx.clientProfile.update({
@@ -68,6 +71,13 @@ export async function eraseAccount(u: Account) {
     }
     if (trainer) {
       await tx.clientNote.deleteMany({ where: { trainerId: trainer.id } });
+      await tx.booking.updateMany({
+        where: {
+          trainerId: trainer.id,
+          status: { in: ["REQUESTED", "PENDING_PAYMENT"] },
+        },
+        data: { status: "DECLINED" },
+      });
       await tx.availabilitySlot.deleteMany({
         where: {
           trainerId: trainer.id,

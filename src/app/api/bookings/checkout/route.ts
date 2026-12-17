@@ -1,9 +1,8 @@
-import { SessionLocationType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser, rateLimit } from "@/lib/auth";
 import { api, assert, body, HttpError, text } from "@/lib/http";
-import { activeWhere, expireHolds, trainerLock } from "@/lib/bookings";
-import { pricing, slotInstant } from "@/lib/booking-domain";
+import { expireHolds, trainerLock } from "@/lib/bookings";
+import { slotInstant } from "@/lib/booking-domain";
 import { gateway } from "@/lib/payments";
 import { smsEnabled } from "@/lib/messaging";
 
@@ -29,93 +28,39 @@ export const POST = api(async (req) => {
   await rateLimit(`checkout:${u.id}`, 30);
   const provider = gateway();
   const b = await body(req);
-  const slotId = text(b.slotId, "Slot");
-  const mode = text(b.locationType, "Session type") as SessionLocationType;
-  assert(
-    Object.values(SessionLocationType).includes(mode),
-    "Invalid session type.",
-  );
-  const addressText = text(
-    b.addressText || "",
-    "Session address or meeting details",
-    500,
-    false,
-  );
+  const bookingId = text(b.bookingId, "Booking");
+  // Clients pay only for a request the trainer has accepted.
   const booking = await prisma.$transaction(async (tx) => {
-    const slot = await tx.availabilitySlot.findUnique({
-      where: { id: slotId },
+    const found = await tx.booking.findFirst({
+      where: { id: bookingId, clientId: u.clientProfile!.id },
     });
-    assert(slot, "Slot not found.", 404);
-    await trainerLock(tx, slot.trainerId);
-    await expireHolds(tx, slot.trainerId);
-    const trainer = await tx.trainerProfile.findUniqueOrThrow({
-      where: { id: slot.trainerId },
-      include: { user: true },
+    assert(found, "Booking not found.", 404);
+    await trainerLock(tx, found.trainerId);
+    await expireHolds(tx, found.trainerId);
+    const live = await tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+      include: { payment: true, slot: true, trainer: { include: { user: true } } },
     });
     assert(
-      trainer.verificationStatus === "APPROVED" &&
-        trainer.user.status === "ACTIVE",
+      live.status !== "REQUESTED",
+      "Your trainer hasn't accepted this request yet.",
+      409,
+    );
+    assert(
+      live.status === "PENDING_PAYMENT" &&
+        live.expiresAt &&
+        live.expiresAt > new Date() &&
+        slotInstant(live.slot.slotDate, live.slot.startTime) > new Date(),
+      "The time to pay for this session has passed. Send a new request.",
+      409,
+    );
+    assert(
+      live.trainer.verificationStatus === "APPROVED" &&
+        live.trainer.user.status === "ACTIVE",
       "This trainer is not accepting bookings.",
       409,
     );
-    assert(
-      trainer.acceptedSessionModes.includes(mode),
-      "Trainer does not offer that session type.",
-    );
-    assert(
-      mode === "ONLINE" || addressText.length > 0,
-      "Provide a session address.",
-    );
-    const fresh = await tx.availabilitySlot.findUniqueOrThrow({
-      where: { id: slotId },
-    });
-    assert(
-      fresh.status === "AVAILABLE" &&
-        slotInstant(slot.slotDate, slot.startTime) > new Date(),
-      "The selected time slot is no longer available.",
-      409,
-    );
-    const existing = await tx.booking.findFirst({
-      where: { slotId, ...activeWhere() },
-      include: { payment: true },
-    });
-    if (existing) {
-      assert(
-        existing.clientId === u.clientProfile!.id &&
-          existing.status === "PENDING_PAYMENT",
-        "The selected time slot is no longer available.",
-        409,
-      );
-      assert(
-        existing.payment,
-        "Your checkout is being prepared. Try again shortly.",
-        409,
-      );
-      return existing;
-    }
-    const settings = await tx.platformSettings.findUnique({
-      where: { id: "platform" },
-    });
-    return tx.booking.create({
-      data: {
-        slotId,
-        trainerId: slot.trainerId,
-        clientId: u.clientProfile!.id,
-        locationType: mode,
-        addressText,
-        ...pricing(
-          Number(trainer.hourlyRate),
-          slot.startTime,
-          slot.endTime,
-          settings?.commissionBps ?? 1500,
-          trainer.payoutPerHour == null ? null : Number(trainer.payoutPerHour),
-          mode,
-        ),
-        currency: trainer.currency,
-        expiresAt: new Date(Date.now() + 600000),
-      },
-      include: { payment: true },
-    });
+    return live;
   });
   const amount = Math.round(Number(booking.totalAmount) * 100);
   assert(
@@ -147,18 +92,23 @@ export const POST = api(async (req) => {
       "Unable to create the payment order. Please try again.",
     );
   }
-  await prisma.payment.create({
-    data: {
+  const saved = await prisma.payment
+    .create({
+      data: {
       bookingId: booking.id,
       gatewayOrderId: order.id,
       grossAmount: booking.totalAmount,
       platformFee: booking.platformFee,
       trainerAmount: booking.trainerPayout,
-    },
-  });
+      },
+    })
+    // Two taps at once: keep whichever order was saved first.
+    .catch(() =>
+      prisma.payment.findUniqueOrThrow({ where: { bookingId: booking.id } }),
+    );
   return {
     bookingId: booking.id,
-    orderId: order.id,
+    orderId: saved.gatewayOrderId,
     amount: Number(order.amount),
     currency: order.currency,
     key: process.env.RAZORPAY_KEY_ID,

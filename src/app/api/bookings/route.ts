@@ -3,6 +3,8 @@ import { api, body, text } from "@/lib/http";
 import { rateLimit, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { changeBooking } from "@/lib/bookings";
+import { areaDistanceKm } from "@/lib/service-areas";
+import { deliverSoon } from "@/lib/delivery";
 export const GET = api(async () => {
   const u = await requireUser();
   const rows = await prisma.booking.findMany({
@@ -26,7 +28,20 @@ export const GET = api(async () => {
   });
   // The session code proves the client is present, so only the client sees it.
   // The platform's share is between Trainrr and the admin, never shown to either side.
-  const bookings = rows.map(({ sessionOtp, platformFee, trainerPayout, payment, ...rest }) => {
+  const trainerHome = u.trainerProfile?.homeLocationName;
+  const bookings = rows.map(({ sessionOtp, platformFee, trainerPayout, payment, ...raw }) => {
+    // Trainers see the client's area and distance first; the exact address
+    // only once the session is paid for.
+    const rest =
+      u.role === "TRAINER"
+        ? {
+            ...raw,
+            distanceKm: areaDistanceKm(trainerHome, raw.area),
+            addressText: ["CONFIRMED", "IN_PROGRESS", "COMPLETED", "DISPUTED"].includes(raw.status)
+              ? raw.addressText
+              : null,
+          }
+        : raw;
     const base =
       u.role === "ADMIN"
         ? { ...rest, platformFee, trainerPayout, payment }
@@ -60,7 +75,8 @@ export const GET = api(async () => {
   });
   const cancelled = (b: (typeof all)[number]) =>
     b.status.startsWith("CANCELLED") ||
-    (b.status === "PENDING_PAYMENT" &&
+    b.status === "DECLINED" ||
+    (["REQUESTED", "PENDING_PAYMENT"].includes(b.status) &&
       !!b.expiresAt &&
       b.expiresAt < new Date());
   const overview: Record<string, string | number> = {
@@ -74,6 +90,10 @@ export const GET = api(async () => {
     Cancelled: all.filter(cancelled).length,
   };
   if (u.role === "TRAINER") {
+    overview["New requests"] = all.filter(
+      (b) =>
+        b.status === "REQUESTED" && !!b.expiresAt && b.expiresAt > new Date(),
+    ).length;
     overview["Verification"] = u.trainerProfile!.verificationStatus;
     overview["Average rating"] = Number(u.trainerProfile!.ratingAvg);
     overview["Today's sessions"] = all.filter(
@@ -106,11 +126,15 @@ export const PATCH = api(async (req) => {
   const action = text(b.action, "Action");
   const id = text(b.id, "Booking");
   if (action === "START") await rateLimit(`session-otp:${id}`, 5);
+  deliverSoon();
   return changeBooking(
     u,
     id,
     action,
     action === "RESCHEDULE" ? text(b.slotId, "Replacement slot") : undefined,
     action === "START" ? text(b.otp, "Session code", 4) : undefined,
+    ["ACCEPT", "DECLINE"].includes(action)
+      ? text(b.note || "", "Note", 300, false)
+      : undefined,
   );
 }, true);
