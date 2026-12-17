@@ -18,6 +18,33 @@ export const POST = api(async (req) => {
   const action = text(b.action, "Action");
   // The emailed link must work on any device, signed in or not: the single-use,
   // 30-minute token is what proves ownership of the inbox.
+  if (action === "VERIFY_EMAIL") {
+    assert(
+      typeof b.token === "string" && b.token.length > 0,
+      "This verification link is missing, invalid, expired or already used.",
+    );
+    const id = digest(text(b.token, "Verification token", 100));
+    await rateLimit(`verify-email:${id}`, 5);
+    await prisma.$transaction(async (tx) => {
+      const token = await tx.authToken.findUnique({ where: { id } });
+      assert(
+        token && token.kind === "VERIFY_EMAIL" && token.expiresAt > new Date(),
+        "Verification link is invalid, expired or already used.",
+      );
+      const consumed = await tx.authToken.deleteMany({
+        where: { id, kind: "VERIFY_EMAIL" },
+      });
+      assert(
+        consumed.count === 1,
+        "Verification link is invalid, expired or already used.",
+      );
+      await tx.user.update({
+        where: { id: token.userId },
+        data: { emailVerifiedAt: new Date() },
+      });
+    });
+    return { message: "Email verified." };
+  }
   const user = await requireUser();
   await rateLimit(`verification:${user.id}`, 15);
   if (action === "SEND_EMAIL") {
@@ -47,32 +74,6 @@ export const POST = api(async (req) => {
     return {
       message: "Verification email sent. The link expires in 30 minutes.",
     };
-  }
-  if (action === "VERIFY_EMAIL") {
-    assert(
-      typeof b.token === "string" && b.token.length > 0,
-      "This verification link is missing, invalid, expired or already used.",
-    );
-    const id = digest(text(b.token, "Verification token", 100));
-    await prisma.$transaction(async (tx) => {
-      const consumed = await tx.authToken.deleteMany({
-        where: {
-          id,
-          userId: user.id,
-          kind: "VERIFY_EMAIL",
-          expiresAt: { gt: new Date() },
-        },
-      });
-      assert(
-        consumed.count === 1,
-        "Verification link is invalid, expired or already used.",
-      );
-      await tx.user.update({
-        where: { id: user.id },
-        data: { emailVerifiedAt: new Date() },
-      });
-    });
-    return { message: "Email verified." };
   }
   smsConfigured();
   const phone = user.phoneNumber.replace(/^\+/, "");

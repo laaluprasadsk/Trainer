@@ -24,6 +24,13 @@ export async function sendEmail(
           "'": "&#39;",
         })[c]!,
     );
+  // Make URLs tappable in every mail app (plain text alone often isn't).
+  const linkify = (v: string) =>
+    v.replace(
+      /https?:\/\/[^\s<]+/g,
+      (url) =>
+        `<a href="${url}" style="color:#0a7a4f;font-weight:bold;word-break:break-all">${url}</a>`,
+    );
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     signal: AbortSignal.timeout(10000),
@@ -37,7 +44,7 @@ export async function sendEmail(
       to: [to],
       subject,
       text: message,
-      html: `<div style="font-family:Arial,sans-serif;max-width:580px;margin:auto;padding:28px;color:#15372c"><h1>Trainrr</h1><h2>${escape(subject)}</h2><p style="white-space:pre-line;line-height:1.7">${escape(message)}</p><hr><p>Your personal training, on your schedule.</p></div>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:580px;margin:auto;padding:28px;color:#15372c"><h1>Trainrr</h1><h2>${escape(subject)}</h2><p style="white-space:pre-line;line-height:1.7">${linkify(escape(message))}</p><hr><p>Your personal training, on your schedule.</p></div>`,
     }),
   });
   assert(
