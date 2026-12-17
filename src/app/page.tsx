@@ -20,6 +20,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { FeaturedTrainers } from "@/components/FeaturedTrainers";
+import { Logo } from "@/components/Logo";
 import { Navbar } from "@/components/layout/Navbar";
 import {
   Aurora,
@@ -373,12 +374,7 @@ export default function HomePage() {
 
         <footer className="mt-auto border-t border-white/5 px-4 py-12 sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 sm:flex-row">
-            <div className="flex items-center gap-2 text-lg font-black">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-emerald-950">
-                <Dumbbell className="h-4 w-4" />
-              </span>
-              Trainrr<span className="text-lime-300">.</span>
-            </div>
+            <Logo className="text-lg" markClassName="h-8 w-8" />
             <nav
               aria-label="Footer"
               className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-emerald-50/50"
@@ -402,7 +398,7 @@ export default function HomePage() {
                 </Link>
               ))}
             </nav>
-            <p className="text-xs text-emerald-50/40">© 2026 Trainrr.</p>
+            <p className="text-xs text-emerald-50/40">© 2026 Trainrr</p>
           </div>
         </footer>
       </div>
