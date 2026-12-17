@@ -10,11 +10,7 @@ export function Navbar() {
         aria-label="Main navigation"
         className="max-w-7xl mx-auto px-4 sm:px-8 min-h-20 flex flex-wrap items-center justify-between gap-3 py-4"
       >
-        <Link
-          href="/"
-          aria-label="Trainrr home"
-          className="text-xl"
-        >
+        <Link href="/" aria-label="Trainrr home" className="text-xl">
           <Logo markClassName="h-10 w-10" />
         </Link>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-sm font-semibold">
@@ -44,7 +40,10 @@ export function Navbar() {
               <Link href="/onboarding" className="hidden sm:block">
                 Become a trainer
               </Link>
-              <Link href="/login" className="button">
+              <Link
+                href="/login"
+                className="rounded-xl bg-[#1e2421] px-4 py-2.5 font-bold text-white hover:bg-black"
+              >
                 Sign in
               </Link>
             </>
