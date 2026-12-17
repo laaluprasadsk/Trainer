@@ -12,6 +12,10 @@ export const SERVICE_AREAS = [
   "Yelahanka, Bengaluru",
   "Malleshwaram, Bengaluru",
   "Rajajinagar, Bengaluru",
+  "Yeshwanthpur, Bengaluru",
+  "Peenya, Bengaluru",
+  "8th Mile, Bengaluru",
+  "Nelamangala, Bengaluru",
 ] as const;
 export const isServiceArea = (v: string) =>
   (SERVICE_AREAS as readonly string[]).includes(v);
