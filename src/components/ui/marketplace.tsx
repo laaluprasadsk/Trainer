@@ -3,7 +3,12 @@ import { useCallback, useEffect, useState, ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ArrowRight,
   BadgeCheck,
+  Check,
+  Clock,
+  FileCheck2,
+  Lock,
   CalendarDays,
   LayoutDashboard,
   Search,
@@ -171,6 +176,11 @@ export function Shell({
   const { user } = useAuth();
   const pathname = usePathname();
   const items = NAV[user?.role || "CLIENT"];
+  // Trainers only get the full dashboard after their documents are approved.
+  const locked = user?.role === "TRAINER" && user.trainerStatus !== "APPROVED";
+  const open = (href: string) =>
+    !locked || href === "/dashboard/profile" || href === "/verify-account";
+  const gated = locked && !open(pathname);
   const active = (href: string) =>
     pathname === href ||
     (href !== "/dashboard" && pathname.startsWith(`${href}/`));
@@ -217,6 +227,8 @@ export function Shell({
                   href={href}
                   aria-current={active(href) ? "page" : undefined}
                   className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition ${
+                    !open(href) ? "opacity-50 " : ""
+                  }${
                     active(href)
                       ? "bg-[#050807] text-white"
                       : "text-slate-600 hover:bg-emerald-50 hover:text-slate-900"
@@ -225,7 +237,8 @@ export function Shell({
                   <Icon
                     className={`h-4 w-4 ${active(href) ? "text-[#c6ff00]" : ""}`}
                   />
-                  {label}
+                  <span className="flex-1">{label}</span>
+                  {!open(href) && <Lock className="h-3.5 w-3.5" />}
                 </Link>
               ))}
             </nav>
@@ -252,6 +265,9 @@ export function Shell({
               </Link>
             ))}
           </nav>
+          {locked && !gated && pathname === "/dashboard/profile" && (
+            <TrainerApplicationBanner status={user?.trainerStatus} />
+          )}
           {user && !user.verified && pathname !== "/verify-account" && (
             <Link
               href="/verify-account"
@@ -274,10 +290,103 @@ export function Shell({
             </div>
             {actions}
           </header>
-          {children}
+          {gated ? <TrainerGate status={user?.trainerStatus} /> : children}
         </main>
       </div>
     </>
+  );
+}
+const GATE_COPY = {
+  UNVERIFIED: {
+    title: "Submit your documents to unlock your dashboard",
+    body: "Upload your trainer certificates and a government ID (Aadhaar, PAN or passport) in Profile & documents. Fill in your location, training modes and price too. Our team reviews every application before trainers can take bookings.",
+    cta: "Upload documents",
+  },
+  PENDING: {
+    title: "Your application is under review",
+    body: "Thanks! We're checking your documents. You'll get an email once you're approved, usually within 24 to 48 hours. Your bookings, availability and earnings unlock right after.",
+    cta: "View or add documents",
+  },
+  REJECTED: {
+    title: "Your application needs changes",
+    body: "Our team couldn't approve your documents yet. Open Profile & documents to read the review note, then upload a clearer or valid certificate.",
+    cta: "Fix and resubmit",
+  },
+} as const;
+function gateCopy(status?: string | null) {
+  return (
+    GATE_COPY[(status as keyof typeof GATE_COPY) || "UNVERIFIED"] ??
+    GATE_COPY.UNVERIFIED
+  );
+}
+function TrainerGate({ status }: { status?: string | null }) {
+  const copy = gateCopy(status);
+  const steps = [
+    { label: "Create account", done: true },
+    { label: "Upload certificates & ID", done: status === "PENDING" },
+    { label: "Trainrr review", done: false },
+    { label: "Dashboard unlocked", done: false },
+  ];
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-[#050807] p-8 text-white sm:p-10">
+      <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#c6ff00]/15 blur-3xl" />
+      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#c6ff00] text-[#050807]">
+        {status === "PENDING" ? (
+          <Clock className="h-7 w-7" />
+        ) : (
+          <FileCheck2 className="h-7 w-7" />
+        )}
+      </span>
+      <h2 className="mt-6 max-w-xl text-2xl font-black tracking-tight sm:text-3xl">
+        {copy.title}
+      </h2>
+      <p className="mt-3 max-w-xl text-white/70">{copy.body}</p>
+      <ol className="mt-8 grid gap-3 sm:grid-cols-4">
+        {steps.map((s, i) => (
+          <li
+            key={s.label}
+            className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold ring-1 ${
+              s.done ? "bg-[#c6ff00]/10 ring-[#c6ff00]/40" : "ring-white/15"
+            }`}
+          >
+            <span
+              className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${
+                s.done ? "bg-[#c6ff00] text-[#050807]" : "bg-white/10"
+              }`}
+            >
+              {s.done ? <Check className="h-4 w-4" /> : i + 1}
+            </span>
+            {s.label}
+          </li>
+        ))}
+      </ol>
+      <Link
+        href="/dashboard/profile"
+        className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#c6ff00] px-5 py-3 text-sm font-black text-[#050807]"
+      >
+        {copy.cta} <ArrowRight className="h-4 w-4" />
+      </Link>
+    </section>
+  );
+}
+function TrainerApplicationBanner({ status }: { status?: string | null }) {
+  const copy = gateCopy(status);
+  return (
+    <div className="mb-6 flex items-start gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+      {status === "PENDING" ? (
+        <Clock className="mt-0.5 h-5 w-5 shrink-0" />
+      ) : (
+        <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0" />
+      )}
+      <div>
+        <p className="font-bold">{copy.title}</p>
+        <p className="mt-1 text-emerald-900/80">
+          {status === "PENDING"
+            ? "You can still add more documents below while you wait."
+            : "Scroll to the Certification hub below. Add each certificate and your ID as separate documents, with title, issuer and issue date, then press Save profile."}
+        </p>
+      </div>
+    </div>
   );
 }
 export function Empty({

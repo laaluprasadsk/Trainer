@@ -32,7 +32,7 @@ export default async function Page() {
               03 · Publish your schedule and receive bookings after approval.
             </li>
           </ol>
-          <Link className="button" href="/register">
+          <Link className="button" href="/register?role=trainer">
             Create trainer account
           </Link>
           <p className="text-sm text-slate-500 mt-5">

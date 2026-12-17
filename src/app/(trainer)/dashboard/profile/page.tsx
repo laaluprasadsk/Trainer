@@ -92,7 +92,7 @@ function statusClasses(status: CertificateStatus) {
 }
 
 export default function TrainerProfilePage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, refresh } = useAuth();
   const [profile, setProfile] = useState<TrainerProfile>(initialProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -223,7 +223,12 @@ export default function TrainerProfilePage() {
         documentUrl: "",
         fileName: "",
       });
-      setMessage("Profile saved successfully.");
+      setMessage(
+        result.data.verificationStatus === "PENDING" && payload.certification
+          ? "Documents submitted. Our team will review them and email you."
+          : "Profile saved successfully.",
+      );
+      await refresh();
     } catch (saveError: unknown) {
       setError(
         saveError instanceof Error

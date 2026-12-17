@@ -1,6 +1,7 @@
 "use client";
-import { useState, FormEvent } from "react";
+import { useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
+import { Dumbbell, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "./layout/Navbar";
 import { request, Notice } from "./ui/marketplace";
@@ -15,6 +16,12 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [role, setRole] = useState<"CLIENT" | "TRAINER">("CLIENT");
+  useEffect(() => {
+    // "Join as a trainer" links arrive with ?role=trainer.
+    if (new URLSearchParams(window.location.search).get("role") === "trainer")
+      queueMicrotask(() => setRole("TRAINER"));
+  }, []);
   const { login } = useAuth();
   const router = useRouter();
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -56,7 +63,7 @@ export function AuthForm({
           mode === "register"
             ? result.user.role === "CLIENT"
               ? "/verify-account"
-              : "/onboarding"
+              : "/dashboard/profile"
             : safeRequested ||
                 (result.user.role === "TRAINER"
                   ? "/dashboard"
@@ -124,13 +131,61 @@ export function AuthForm({
                   maxLength={30}
                 />
               </label>
-              <label className="field">
-                I want to
-                <select name="role">
-                  <option value="CLIENT">Find a personal trainer</option>
-                  <option value="TRAINER">Offer personal training</option>
-                </select>
-              </label>
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold">
+                  I want to
+                </legend>
+                <input type="hidden" name="role" value={role} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      [
+                        "CLIENT",
+                        "Find a trainer",
+                        "Book verified coaches",
+                        Search,
+                      ],
+                      [
+                        "TRAINER",
+                        "Join as a trainer",
+                        "Get clients and get paid",
+                        Dumbbell,
+                      ],
+                    ] as const
+                  ).map(([value, title, hint, Icon]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={role === value}
+                      onClick={() => setRole(value)}
+                      className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                        role === value
+                          ? "border-[#050807] bg-[#050807] text-white"
+                          : "border-slate-200 bg-white hover:border-slate-400"
+                      }`}
+                    >
+                      <Icon
+                        className={`mt-0.5 h-5 w-5 shrink-0 ${role === value ? "text-[#c6ff00]" : "text-slate-500"}`}
+                      />
+                      <span>
+                        <span className="block text-sm font-bold">{title}</span>
+                        <span
+                          className={`block text-xs ${role === value ? "text-white/60" : "text-slate-500"}`}
+                        >
+                          {hint}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {role === "TRAINER" && (
+                  <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
+                    Next you&apos;ll upload your certificates and ID. Your
+                    trainer dashboard unlocks once our team approves them.
+                  </p>
+                )}
+              </fieldset>
             </>
           )}
           {mode !== "reset" && (

@@ -149,7 +149,8 @@ export const POST = api(async (req) => {
                     hourlyRate: 1000,
                     homeLocationName: "",
                     specializations: [],
-                    verificationStatus: "PENDING",
+                    // Becomes PENDING once documents are uploaded for review.
+                    verificationStatus: "UNVERIFIED",
                   },
                 },
               }),
