@@ -55,6 +55,14 @@ type Booking = {
   };
   totalAmount: string;
 };
+const REVIEW_TABS = [
+  ["PENDING", "Pending review"],
+  ["APPROVED", "Approved"],
+  ["REJECTED", "Rejected"],
+  ["UNVERIFIED", "No documents yet"],
+  ["ALL", "All trainers"],
+] as const;
+
 export default function Page() {
   const { data, error, loading, reload } = useResource<{
     overview: Record<string, number>;
@@ -64,6 +72,7 @@ export default function Page() {
   const [tab, setTab] = useState("Trainers");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
+  const [review, setReview] = useState("PENDING");
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState("");
@@ -81,6 +90,12 @@ export default function Page() {
   }
   const users = data?.users || [];
   const bookings = data?.bookings || [];
+  const trainerCount = (v: string) =>
+    users.filter(
+      (u) =>
+        u.role === "TRAINER" &&
+        (v === "ALL" || u.trainerProfile?.verificationStatus === v),
+    ).length;
   const matches = (v: unknown) =>
     JSON.stringify(v).toLowerCase().includes(query.toLowerCase());
   return (
@@ -132,6 +147,24 @@ export default function Page() {
           />
         </label>
       </div>
+      {tab === "Trainers" && (
+        <div className="mb-5 flex flex-wrap gap-2" role="tablist">
+          {REVIEW_TABS.map(([value, label]) => (
+            <button
+              key={value}
+              role="tab"
+              aria-selected={review === value}
+              className={review === value ? "button" : "nav-pill"}
+              onClick={() => setReview(value)}
+            >
+              {label}
+              <span className="ml-2 rounded-full bg-black/10 px-2 py-0.5 text-xs font-bold">
+                {trainerCount(value)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {loading ? (
         <Empty>Loading operations…</Empty>
       ) : tab === "Trainers" || tab === "Clients" ? (
@@ -141,6 +174,9 @@ export default function Page() {
               (u) =>
                 u.role === (tab === "Trainers" ? "TRAINER" : "CLIENT") &&
                 matches(u) &&
+                (tab !== "Trainers" ||
+                  review === "ALL" ||
+                  u.trainerProfile?.verificationStatus === review) &&
                 (!status ||
                   u.status === status ||
                   u.trainerProfile?.verificationStatus === status),
@@ -164,20 +200,29 @@ export default function Page() {
                     <div className="flex flex-wrap gap-2 items-start">
                       {u.trainerProfile && (
                         <>
-                          <button
-                            disabled={busy === u.id}
-                            className="button"
-                            onClick={() => act(u.id, "APPROVE")}
-                          >
-                            Approve
-                          </button>
-                          <button
-                            disabled={busy === u.id}
-                            className="nav-pill"
-                            onClick={() => act(u.id, "REJECT")}
-                          >
-                            Reject
-                          </button>
+                          {u.trainerProfile.verificationStatus !==
+                            "APPROVED" && (
+                            <button
+                              disabled={busy === u.id}
+                              className="button"
+                              onClick={() => act(u.id, "APPROVE")}
+                            >
+                              Approve
+                            </button>
+                          )}
+                          {u.trainerProfile.verificationStatus !==
+                            "REJECTED" && (
+                            <button
+                              disabled={busy === u.id}
+                              className="nav-pill"
+                              onClick={() => act(u.id, "REJECT")}
+                            >
+                              {u.trainerProfile.verificationStatus ===
+                              "APPROVED"
+                                ? "Revoke approval"
+                                : "Reject"}
+                            </button>
+                          )}
                         </>
                       )}
                       <button
