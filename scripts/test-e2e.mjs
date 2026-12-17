@@ -684,8 +684,48 @@ try {
         method: "PATCH",
         data: { id: order.bookingId, action: "COMPLETE" },
       })
+    ).status === 409,
+    "session cannot be completed before the client code starts it",
+  );
+  const trainerView = (await api("/api/bookings", { cookie: t1.cookie })).json
+    .bookings[0];
+  check(!("sessionOtp" in trainerView), "trainer cannot see session code");
+  const sessionOtp = (await api("/api/bookings", { cookie: winner.cookie }))
+    .json.bookings[0].sessionOtp;
+  check(/^\d{4}$/.test(sessionOtp || ""), "client sees 4-digit session code");
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: {
+          id: order.bookingId,
+          action: "START",
+          otp: sessionOtp === "0000" ? "0001" : "0000",
+        },
+      })
+    ).status === 400,
+    "wrong session code is rejected",
+  );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { id: order.bookingId, action: "START", otp: sessionOtp },
+      })
     ).status === 200,
-    "ended confirmed session can be completed",
+    "correct session code starts the session",
+  );
+  check(
+    (
+      await api("/api/bookings", {
+        cookie: t1.cookie,
+        method: "PATCH",
+        data: { id: order.bookingId, action: "COMPLETE" },
+      })
+    ).status === 200,
+    "ended started session can be completed",
   );
   check(
     (

@@ -1,7 +1,17 @@
+import { randomInt, timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { assert } from "./http";
 import { slotInstant } from "./booking-domain";
+// Four digits keeps the code easy to read aloud at the gym; attempts are
+// rate limited per booking so it cannot be guessed.
+export const newSessionOtp = () => String(randomInt(0, 10000)).padStart(4, "0");
+export const START_WINDOW_MS = 30 * 60000;
+function otpMatches(expected: string, given: string) {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(given);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 export function activeWhere(): Prisma.BookingWhereInput {
   return {
     OR: [
@@ -100,6 +110,7 @@ export async function changeBooking(
   id: string,
   action: string,
   targetSlotId?: string,
+  otp?: string,
 ) {
   return prisma.$transaction(async (tx) => {
     const found = await tx.booking.findUnique({ where: { id } });
@@ -168,6 +179,38 @@ export async function changeBooking(
         where: { id: target.id },
         data: { status: "BOOKED" },
       });
+    } else if (action === "START") {
+      assert(
+        user.role === "TRAINER",
+        "Only the session trainer can start it.",
+        403,
+      );
+      assert(
+        b.status === "CONFIRMED",
+        "Only confirmed sessions can be started.",
+        409,
+      );
+      assert(
+        slotInstant(b.slot.slotDate, b.slot.startTime).getTime() -
+          Date.now() <=
+          START_WINDOW_MS,
+        "You can start the session up to 30 minutes before its start time.",
+        409,
+      );
+      assert(
+        b.sessionOtp,
+        "Ask the client to open their booking page to generate the session code.",
+        409,
+      );
+      assert(
+        otp && /^\d{4}$/.test(otp) && otpMatches(b.sessionOtp, otp),
+        "Incorrect session code. Ask the client for the 4-digit code on their booking page.",
+        400,
+      );
+      await tx.booking.update({
+        where: { id },
+        data: { status: "IN_PROGRESS" },
+      });
     } else if (action === "COMPLETE") {
       assert(
         user.role === "TRAINER",
@@ -175,9 +218,13 @@ export async function changeBooking(
         403,
       );
       assert(
-        b.status === "CONFIRMED" &&
-          slotInstant(b.slot.slotDate, b.slot.endTime) <= new Date(),
-        "Only confirmed sessions that have ended can be completed.",
+        b.status === "IN_PROGRESS",
+        "Start the session with the client's code before completing it.",
+        409,
+      );
+      assert(
+        slotInstant(b.slot.slotDate, b.slot.endTime) <= new Date(),
+        "Only sessions that have ended can be completed.",
         409,
       );
       await tx.booking.update({ where: { id }, data: { status: "COMPLETED" } });
@@ -221,7 +268,9 @@ export async function changeBooking(
       `Session ${id.slice(0, 8)} ${
         action === "COMPLETE"
           ? "completed. You can now leave a review."
-          : action === "RESCHEDULE"
+          : action === "START"
+            ? "started. Your trainer verified your session code."
+            : action === "RESCHEDULE"
             ? "rescheduled. Open your booking for the updated time."
             : "cancelled. Any captured payment is queued for refund review."
       }`,
