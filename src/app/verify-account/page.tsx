@@ -51,6 +51,38 @@ export default function VerificationPage() {
     // already-used error, so this effect intentionally runs once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // While this tab waits, check quietly so tapping the link on another device
+  // (e.g. a phone) flips this page to verified on its own.
+  const waitingForEmail = !!data && !data.emailVerified;
+  useEffect(() => {
+    if (!waitingForEmail) return;
+    let stopped = false;
+    const check = async () => {
+      if (stopped || document.visibilityState !== "visible") return;
+      try {
+        const s = await request<{ emailVerified: boolean }>(
+          "/api/account/verification",
+        );
+        if (s.emailVerified && !stopped) {
+          stopped = true;
+          setFailure("");
+          setMessage("Email verified.");
+          await reload();
+        }
+      } catch {
+        // Ignore a missed check; the next one will retry.
+      }
+    };
+    const timer = window.setInterval(check, 4000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [waitingForEmail, reload]);
   return (
     <Shell
       title="Verify your account"
@@ -68,6 +100,12 @@ export default function VerificationPage() {
           <section className="space-y-3">
             <h2 className="font-semibold">Email: {data.email}</h2>
             <p>{data.emailVerified ? "Verified" : "Not verified"}</p>
+            {!data.emailVerified && (
+              <p className="text-sm text-slate-500">
+                Tap the link in the email on any device. This page updates by
+                itself once you do.
+              </p>
+            )}
             {!data.emailVerified && (
               <div className="flex flex-wrap gap-3">
                 <button
