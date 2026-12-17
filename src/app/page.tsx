@@ -8,6 +8,14 @@ import { FeaturedTrainers } from "@/components/FeaturedTrainers";
 import { Logo } from "@/components/Logo";
 import { Navbar } from "@/components/layout/Navbar";
 import { SERVICE_AREAS } from "@/lib/service-areas";
+import {
+  AreaTicker,
+  Barbell,
+  CountUp,
+  DropHeadline,
+  GrowBar,
+  NightClock,
+} from "@/components/landing/motion";
 import { CERT_BONUS, MAX_CERT_BONUS, PRICE_TIERS } from "@/lib/pricing";
 
 /**
@@ -182,16 +190,17 @@ export default function HomePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-chalk font-sans text-rubber">
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-chalk font-sans text-rubber">
         <Navbar />
 
         {/* Hero: the headline makes the promise, the ticket shows it working. */}
         <section className="px-4 pb-20 pt-12 sm:px-8 sm:pt-20">
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
             <div className="min-w-0">
-              <h1 className="font-display text-[clamp(3.5rem,9vw,7.75rem)] font-black uppercase leading-[0.86] tracking-[-0.01em]">
-                A certified coach at your door by 6 AM
-              </h1>
+              <DropHeadline
+                text="A certified coach at your door by 6 AM"
+                className="font-display text-[clamp(3.5rem,9vw,7.75rem)] font-black uppercase leading-[0.86] tracking-[-0.01em]"
+              />
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-steel">
                 Book verified personal trainers for home, clubhouse or gym
                 sessions across Bengaluru. Every session starts with a code only
@@ -260,36 +269,35 @@ export default function HomePage() {
               </form>
             </div>
 
-            <SessionTicket area={area} goal={goal} />
+            <motion.div
+              className="min-w-0"
+              initial={{ opacity: 0, y: 60, rotate: 6 }}
+              animate={{ opacity: 1, y: 0, rotate: -1.5 }}
+              transition={{ type: "spring", stiffness: 120, damping: 16, delay: 0.55 }}
+            >
+              <SessionTicket area={area} goal={goal} />
+            </motion.div>
           </div>
         </section>
+        <div className="-mt-6 pb-10">
+          <Barbell goals={GOALS} selected={goal} />
+        </div>
 
         {/* Featured trainers */}
         <div className="border-y border-rubber/10 bg-white">
           <FeaturedTrainers />
         </div>
 
-        {/* How a session works: a real sequence, so the clock times are the markers. */}
-        <section className="px-4 py-24 sm:px-8">
-          <div className="mx-auto max-w-7xl">
-            <h2 className="max-w-3xl font-display text-5xl font-black uppercase leading-[0.92] sm:text-6xl">
-              From booking to your first set in one night&apos;s sleep
-            </h2>
-            <ol className="mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
-              {TIMELINE.map((step) => (
-                <li key={step.time} className="border-t-2 border-rubber pt-5">
-                  <p className="font-display text-3xl font-extrabold tabular-nums">
-                    {step.time}
-                  </p>
-                  <h3 className="mt-3 text-lg font-bold">{step.title}</h3>
-                  <p className="mt-2 max-w-xs leading-relaxed text-steel">
-                    {step.body}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        <AreaTicker
+          areas={SERVICE_AREAS.map(shortArea)}
+          dots={GOALS.map((g) => g.plate)}
+        />
+
+        {/* How a session works: scroll runs the clock from booking night to session morning. */}
+        <NightClock
+          heading="From booking to your first set in one night's sleep"
+          steps={TIMELINE}
+        />
 
         {/* Pricing: the real tiers from the platform's pricing rules. */}
         <section className="bg-chalk-deep px-4 py-24 sm:px-8">
@@ -315,13 +323,14 @@ export default function HomePage() {
                 >
                   <span className="text-lg font-semibold">{t.label}</span>
                   <span aria-hidden className="h-4">
-                    <span
-                      className={`block h-4 rounded-full ${TIER_PLATES[TIER_PLATES.length - 1 - i]}`}
-                      style={{ width: `${(t.base / top) * 100}%` }}
+                    <GrowBar
+                      pct={(t.base / top) * 100}
+                      className={TIER_PLATES[TIER_PLATES.length - 1 - i]}
+                      delay={i * 0.12}
                     />
                   </span>
                   <span className="text-right font-display text-3xl font-black tabular-nums sm:text-4xl">
-                    ₹{t.base.toLocaleString("en-IN")}
+                    <CountUp to={t.base} prefix="₹" />
                   </span>
                 </li>
               ))}
@@ -388,7 +397,7 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-7xl items-end gap-12 lg:grid-cols-[1.4fr_1fr]">
             <div>
               <h2 className="font-display text-[clamp(3rem,7vw,6rem)] font-black uppercase leading-[0.88]">
-                Coach on your hours. Keep 85% of every session.
+                Coach on your hours. Keep <CountUp to={85} suffix="%" duration={1.8} /> of every session.
               </h2>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-chalk/70">
                 Publish your free slots, get booked by clients near you, and get

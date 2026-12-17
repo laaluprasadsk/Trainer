@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Big_Shoulders, Figtree } from "next/font/google";
+import { Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
@@ -9,12 +10,16 @@ const figtree = Figtree({
   display: "swap",
 });
 // Tall, condensed display face: reads like stamped plate numbers and gym signage.
-const display = Big_Shoulders({
-  subsets: ["latin"],
-  weight: ["700", "800", "900"],
+// Self-hosted so the build never depends on Google's CSS response for this family.
+const display = localFont({
+  src: [
+    { path: "../fonts/big-shoulders-700.woff2", weight: "700", style: "normal" },
+    { path: "../fonts/big-shoulders-800.woff2", weight: "800", style: "normal" },
+    { path: "../fonts/big-shoulders-900.woff2", weight: "900", style: "normal" },
+  ],
   variable: "--font-shoulders",
-  adjustFontFallback: false,
   display: "swap",
+  fallback: ["Impact", "Arial Narrow", "sans-serif"],
 });
 
 export const metadata: Metadata = {

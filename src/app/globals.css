@@ -54,3 +54,9 @@ button:disabled { cursor: wait; opacity: .55; }
 .field input, .field select, .field textarea { width:100%; min-width:0; border:1px solid #cbd5e1; border-radius:10px; padding:11px 12px; background:white; color:#172b28; font-weight:400; }
 .eyebrow { color:#047857; font-size:11px; font-weight:800; letter-spacing:.18em; margin-bottom:12px; }
 .badge { display:inline-block; background:#ecfdf5; color:#065f46; padding:5px 9px; border-radius:7px; font-size:11px; font-weight:700; }
+
+/* Landing: area ticker */
+@keyframes trainrr-marquee { to { transform: translateX(-50%); } }
+.marquee-track { animation: trainrr-marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
