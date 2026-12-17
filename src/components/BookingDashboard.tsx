@@ -1,6 +1,7 @@
 "use client";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { CalendarDays, Check, Receipt, Upload } from "lucide-react";
 import {
   Shell,
   Empty,
@@ -183,82 +184,132 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
     >
       <Notice error={error || actionError} message={message} />
       <Metrics items={data?.overview || {}} />
-      {trainer && (
-        <div className="panel mb-6">
-          <Link className="button" href="/dashboard/profile">
-            Complete profile & view verification status
-          </Link>
-          <Link className="nav-pill ml-2 inline-block" href="/schedule">
-            Publish availability
-          </Link>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-2 mb-6" role="tablist">
-        {["Upcoming", "Completed", "Cancelled", "Payments"].map((t) => (
-          <button
-            role="tab"
-            aria-selected={tab === t}
-            className={tab === t ? "button" : "nav-pill"}
-            key={t}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
+      {trainer && <TrainerSetup overview={data?.overview} />}
+      <div
+        className="mb-6 inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200 bg-white p-1"
+        role="tablist"
+      >
+        {["Upcoming", "Completed", "Cancelled", "Payments"].map((t) => {
+          const count = rows.filter((b) =>
+            t === "Payments"
+              ? !!b.payment
+              : t === "Completed"
+                ? b.status === "COMPLETED"
+                : t === "Cancelled"
+                  ? cancelled(b)
+                  : !cancelled(b) && b.status !== "COMPLETED",
+          ).length;
+          return (
+            <button
+              role="tab"
+              aria-selected={tab === t}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                tab === t
+                  ? "bg-[#050807] text-white"
+                  : "text-slate-600 hover:bg-slate-100"
+              }`}
+              key={t}
+              onClick={() => setTab(t)}
+            >
+              {t}
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] ${
+                  tab === t
+                    ? "bg-[#c6ff00] text-[#050807]"
+                    : "bg-slate-100 text-slate-500"
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      {loading ? (
-        <Empty>Loading sessions…</Empty>
+      {loading && !data ? (
+        <div className="space-y-4">
+          {[0, 1].map((i) => (
+            <div
+              key={i}
+              className="h-36 animate-pulse rounded-3xl bg-slate-200/60"
+            />
+          ))}
+        </div>
       ) : !filtered.length ? (
-        <Empty>
-          No {tab.toLowerCase()} yet.{" "}
-          {!trainer && (
-            <Link href="/trainers" className="text-emerald-700 underline">
-              Find your trainer
+        <Empty icon={tab === "Payments" ? Receipt : CalendarDays}>
+          <h2 className="text-lg font-bold text-slate-900">
+            {tab === "Upcoming"
+              ? trainer
+                ? "No upcoming sessions yet"
+                : "Your first session is one tap away"
+              : `No ${tab.toLowerCase()} sessions yet`}
+          </h2>
+          <p className="mt-2 max-w-sm text-sm">
+            {tab === "Upcoming"
+              ? trainer
+                ? "Publish your availability so clients can book you once you're approved."
+                : "Pick a verified trainer, choose a time and pay securely. Your sessions show up here."
+              : tab === "Payments"
+                ? "Receipts for every payment will appear here."
+                : "Sessions move here automatically."}
+          </p>
+          {tab === "Upcoming" && (
+            <Link
+              href={trainer ? "/schedule" : "/trainers"}
+              className="button mt-6"
+            >
+              {trainer ? "Publish availability" : "Find a trainer"}
             </Link>
           )}
         </Empty>
       ) : (
         <div className="space-y-4">
           {filtered.map((b) => (
-            <article className="panel" key={b.id}>
+            <article
+              className="panel transition hover:shadow-lg hover:shadow-emerald-950/5"
+              key={b.id}
+            >
               <div className="flex flex-col sm:flex-row justify-between gap-5">
-                <div>
-                  <span className="badge">
-                    {cancelled(b)
-                      ? "CANCELLED / EXPIRED"
-                      : b.status.replaceAll("_", " ")}
-                  </span>
-                  <h2 className="text-xl font-bold mt-3">
-                    {trainer
-                      ? `${b.client.firstName} ${b.client.lastName}`
-                      : `${b.trainer.firstName} ${b.trainer.lastName}`}
-                  </h2>
-                  <p className="text-sm text-slate-600 mt-2">
-                    {b.slot.slotDate.slice(0, 10)} · {b.slot.startTime}–
-                    {b.slot.endTime} IST
-                  </p>
-                  <p className="text-sm text-slate-500 mt-1">
-                    {b.locationType.replaceAll("_", " ")} ·{" "}
-                    {money(b.totalAmount)}
-                  </p>
-                  <p className="text-xs text-slate-500 break-all mt-2">
-                    Booking {b.id}
-                  </p>
-                  {!trainer && (
-                    <Link
-                      className="mt-2 inline-block text-sm text-emerald-700 underline"
-                      href={`/bookings/${b.id}`}
-                    >
-                      View booking details
-                    </Link>
-                  )}
-                  <p className="text-xs text-slate-500 break-all mt-2">
-                    Payment:{" "}
-                    {b.payment?.status.replaceAll("_", " ") || "Not initiated"}
-                    {b.payment?.gatewayPaymentId
-                      ? ` · ${b.payment.gatewayPaymentId}`
-                      : ""}
-                  </p>
+                <div className="flex min-w-0 gap-4">
+                  <DateBlock date={b.slot.slotDate} />
+                  <div className="min-w-0">
+                    <span className="badge">
+                      {cancelled(b)
+                        ? "CANCELLED / EXPIRED"
+                        : b.status.replaceAll("_", " ")}
+                    </span>
+                    <h2 className="text-xl font-bold mt-3">
+                      {trainer
+                        ? `${b.client.firstName} ${b.client.lastName}`
+                        : `${b.trainer.firstName} ${b.trainer.lastName}`}
+                    </h2>
+                    <p className="text-sm text-slate-600 mt-2">
+                      {b.slot.slotDate.slice(0, 10)} · {b.slot.startTime}–
+                      {b.slot.endTime} IST
+                    </p>
+                    <p className="text-sm text-slate-500 mt-1">
+                      {b.locationType.replaceAll("_", " ")} ·{" "}
+                      {money(b.totalAmount)}
+                    </p>
+                    <p className="text-xs text-slate-500 break-all mt-2">
+                      Booking {b.id}
+                    </p>
+                    {!trainer && (
+                      <Link
+                        className="mt-2 inline-block text-sm text-emerald-700 underline"
+                        href={`/bookings/${b.id}`}
+                      >
+                        View booking details
+                      </Link>
+                    )}
+                    <p className="text-xs text-slate-500 break-all mt-2">
+                      Payment:{" "}
+                      {b.payment?.status.replaceAll("_", " ") ||
+                        "Not initiated"}
+                      {b.payment?.gatewayPaymentId
+                        ? ` · ${b.payment.gatewayPaymentId}`
+                        : ""}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-col items-start gap-3">
                   {!cancelled(b) &&
@@ -495,5 +546,84 @@ export function BookingDashboard({ trainer = false }: { trainer?: boolean }) {
         )}
       </section>
     </Shell>
+  );
+}
+
+function DateBlock({ date }: { date: string }) {
+  const d = new Date(`${date.slice(0, 10)}T00:00:00+05:30`);
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(
+      d,
+    );
+  return (
+    <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#050807] text-white">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-[#c6ff00]">
+        {part({ month: "short" })}
+      </span>
+      <span className="text-2xl font-black leading-none">
+        {part({ day: "numeric" })}
+      </span>
+    </div>
+  );
+}
+function TrainerSetup({
+  overview,
+}: {
+  overview?: Record<string, string | number>;
+}) {
+  const status = String(overview?.Verification || "");
+  const approved = status === "APPROVED";
+  const steps = [
+    { done: true, label: "Account created", href: "/verify-account" },
+    {
+      done: status === "PENDING" || approved,
+      label: "Profile & certificates submitted",
+      href: "/dashboard/profile",
+    },
+    {
+      done: approved,
+      label: "Approved by Trainrr",
+      href: "/dashboard/profile",
+    },
+    { done: false, label: "Publish availability", href: "/schedule" },
+  ];
+  if (approved) return null;
+  return (
+    <section className="panel mb-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">Get listed on Trainrr</h2>
+          <p className="text-sm text-slate-500">
+            Clients can find and book you once these are done.
+          </p>
+        </div>
+        <Link href="/dashboard/profile" className="button">
+          <Upload className="h-4 w-4" /> Upload certificates
+        </Link>
+      </div>
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((s, i) => (
+          <li key={s.label}>
+            <Link
+              href={s.href}
+              className={`flex h-full items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+                s.done
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  : "border-slate-200 text-slate-600 hover:border-emerald-400"
+              }`}
+            >
+              <span
+                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${
+                  s.done ? "bg-emerald-600 text-white" : "bg-slate-100"
+                }`}
+              >
+                {s.done ? <Check className="h-4 w-4" /> : i + 1}
+              </span>
+              {s.label}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

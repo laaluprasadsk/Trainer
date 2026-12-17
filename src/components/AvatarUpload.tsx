@@ -1,65 +1,97 @@
 "use client";
 import { useAuth } from "@/lib/auth-context";
-import { useState } from "react";
-import Image from "next/image";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { Notice } from "./ui/marketplace";
+import { Camera, Loader2 } from "lucide-react";
+import { Avatar, Notice } from "./ui/marketplace";
 export function AvatarUpload() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
+  const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
+  async function upload(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      setError("That photo is over 2 MB. Pick a smaller one.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("purpose", "avatar");
+      const r = await fetch("/api/uploads", { method: "POST", body: form });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      setUrl(d.url);
+      setError("");
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unable to upload.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section className="panel mb-6">
-      <h2 className="font-bold mb-3">Profile photo</h2>
-      <p className="text-sm text-slate-500 mb-3">
-        Your photo is public. PNG or JPEG, maximum 2 MB.{" "}
-        <Link className="underline" href="/privacy">
-          How Trainrr uses profile information
-        </Link>
-        .
-      </p>
-      <Notice error={error} />
-      {(url || user?.avatarUrl) && (
-        <Image
-          src={url || user!.avatarUrl!}
-          alt="Your profile photo"
-          width={80}
-          height={80}
-          unoptimized
-          className="rounded-2xl mb-3"
-        />
-      )}
-      <label className="field">
-        {busy ? "Uploading…" : "Upload a photo"}
-        <input
-          type="file"
-          accept="image/png,image/jpeg"
+      <div className="flex flex-wrap items-center gap-5">
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
           disabled={busy}
-          onChange={async (e) => {
+          aria-label="Change profile photo"
+          className="group relative rounded-full"
+        >
+          <Avatar
+            name={user?.name || ""}
+            src={url || user?.avatarUrl}
+            size={88}
+            alt="Your profile photo"
+          />
+          <span className="absolute inset-0 grid place-items-center rounded-full bg-black/50 text-white opacity-0 transition group-hover:opacity-100">
+            {busy ? (
+              <Loader2 className="h-6 w-6 animate-spin" />
+            ) : (
+              <Camera className="h-6 w-6" />
+            )}
+          </span>
+        </button>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold">{user?.name || "Profile photo"}</h2>
+          <p className="text-sm text-slate-500">
+            Public photo · PNG or JPEG, up to 2 MB ·{" "}
+            <Link className="underline" href="/privacy">
+              How we use it
+            </Link>
+          </p>
+          <button
+            type="button"
+            className="nav-pill mt-3 inline-flex items-center gap-2"
+            disabled={busy}
+            onClick={() => input.current?.click()}
+          >
+            <Camera className="h-4 w-4" />
+            {busy ? "Uploading…" : "Change photo"}
+          </button>
+        </div>
+        <input
+          ref={input}
+          type="file"
+          hidden
+          aria-label="Upload a photo"
+          accept="image/png,image/jpeg"
+          onChange={(e) => {
             const file = e.target.files?.[0];
-            if (!file) return;
-            setBusy(true);
-            try {
-              const form = new FormData();
-              form.set("file", file);
-              form.set("purpose", "avatar");
-              const r = await fetch("/api/uploads", {
-                method: "POST",
-                body: form,
-              });
-              const d = await r.json();
-              if (!r.ok) throw new Error(d.error);
-              setUrl(d.url);
-              setError("");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Unable to upload.");
-            } finally {
-              setBusy(false);
-            }
+            e.target.value = "";
+            if (file) void upload(file);
           }}
         />
-      </label>
+      </div>
+      {error && (
+        <div className="mt-4">
+          <Notice error={error} />
+        </div>
+      )}
     </section>
   );
 }

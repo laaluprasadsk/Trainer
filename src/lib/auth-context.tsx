@@ -15,6 +15,7 @@ export interface AuthUser {
   phone: string;
   email: string;
   role: "CLIENT" | "TRAINER" | "ADMIN";
+  verified?: boolean;
 }
 const Context = createContext<
   | {
@@ -22,6 +23,7 @@ const Context = createContext<
       isLoading: boolean;
       login: (u: AuthUser) => void;
       logout: () => void;
+      refresh: () => Promise<void>;
     }
   | undefined
 >(undefined);
@@ -51,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         isLoading,
+        refresh: refreshIdentity,
         login: (nextUser) => {
           setUser(nextUser);
           localStorage.setItem("trainrr-auth-event", String(Date.now()));

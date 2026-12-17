@@ -1171,6 +1171,9 @@ try {
   }
   const accounts = [
     ["/bookings", winner.cookie],
+    ["/profile", winner.cookie],
+    ["/verify-account", winner.cookie],
+    ["/trainers", winner.cookie],
     ["/dashboard", t1.cookie],
     ["/schedule", t1.cookie],
     ["/dashboard/profile", t1.cookie],
@@ -1205,6 +1208,7 @@ try {
           fullPage: true,
         });
     }
+    await page.waitForTimeout(1500);
     await page.screenshot({
       path: join(dir, route.replaceAll("/", "_") + ".png"),
       fullPage: true,
