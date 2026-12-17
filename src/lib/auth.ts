@@ -107,6 +107,7 @@ export function publicUser(
     email: user.email,
     phone: user.phoneNumber,
     name: p ? `${p.firstName} ${p.lastName}` : "Administrator",
+    trainerStatus: user.trainerProfile?.verificationStatus ?? null,
     verified:
       !!user.emailVerifiedAt && (!!user.phoneVerifiedAt || !smsEnabled()),
   };

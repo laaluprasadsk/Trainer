@@ -830,9 +830,10 @@ try {
   );
   await page.getByLabel("Location").fill("");
   await page.getByRole("button", { name: "Apply filters" }).click();
-  await page.waitForURL((url) =>
-    url.searchParams.get("specialization") === "Yoga" &&
-    !url.searchParams.has("location"),
+  await page.waitForURL(
+    (url) =>
+      url.searchParams.get("specialization") === "Yoga" &&
+      !url.searchParams.has("location"),
   );
   check(
     !new URL(page.url()).searchParams.has("location"),
@@ -1132,9 +1133,7 @@ try {
         waitUntil: "domcontentloaded",
         timeout: 60000,
       });
-      await responsivePage
-        .locator("body")
-        .waitFor({ state: "visible" });
+      await responsivePage.locator("body").waitFor({ state: "visible" });
       check(response?.ok(), `${route} loads at ${width}px`);
       check(
         await responsivePage.evaluate(
@@ -1168,6 +1167,47 @@ try {
       new URL(page.url()).pathname === "/",
       `wrong-role page redirects: ${path}`,
     );
+  }
+  {
+    // New trainers must submit documents before the dashboard unlocks.
+    const fresh = await register("TRAINER", 9);
+    check(
+      fresh.json.user?.trainerStatus === "UNVERIFIED",
+      "new trainer starts unverified until documents are uploaded",
+    );
+    await page.context().clearCookies();
+    await page.context().addCookies([
+      {
+        name: "trainer_session",
+        value: fresh.cookie.split("=")[1],
+        url: origin,
+      },
+    ]);
+    await page.goto(origin + "/dashboard");
+    await page
+      .getByRole("heading", {
+        name: "Submit your documents to unlock your dashboard",
+      })
+      .waitFor();
+    check(true, "unapproved trainer dashboard is gated behind documents");
+    await page.screenshot({
+      path: join(dir, "trainer_gate.png"),
+      fullPage: true,
+    });
+    await page.goto(origin + "/dashboard/profile");
+    await page.getByText("Certification hub").waitFor();
+    check(true, "unapproved trainer can still open profile & documents");
+    await page.context().clearCookies();
+    await page.goto(origin + "/register?role=trainer");
+    await page
+      .getByRole("radio", { name: /Join as a trainer/ })
+      .and(page.locator('[aria-checked="true"]'))
+      .waitFor();
+    check(true, "join-as-trainer link preselects the trainer role");
+    await page.screenshot({
+      path: join(dir, "register_trainer.png"),
+      fullPage: true,
+    });
   }
   const accounts = [
     ["/bookings", winner.cookie],
