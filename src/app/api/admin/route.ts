@@ -2,10 +2,12 @@ import { api, assert, body, text } from "@/lib/http";
 import { sessionPrice } from "@/lib/pricing";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { blockingBookings, eraseAccount } from "@/lib/account-deletion";
 export const GET = api(async () => {
   await requireUser("ADMIN");
   const [users, bookings] = await Promise.all([
     prisma.user.findMany({
+      where: { NOT: { email: { endsWith: "@deleted.invalid" } } },
       select: {
         id: true,
         email: true,
@@ -68,9 +70,51 @@ export const POST = api(async (req) => {
   const action = text(b.action, "Action");
   const note = text(b.note || "", "Review note", 2000, false);
   assert(
-    ["APPROVE", "REJECT", "SUSPEND", "REACTIVATE"].includes(action),
+    ["APPROVE", "REJECT", "SUSPEND", "REACTIVATE", "DELETE", "CLOSE_REFUND"].includes(
+      action,
+    ),
     "Invalid action.",
   );
+  if (action === "CLOSE_REFUND") {
+    // For refunds settled outside Trainrr (or test payments that can't be refunded).
+    const payment = await prisma.payment.findFirst({
+      where: { bookingId: id, status: "REFUND_PENDING" },
+    });
+    assert(payment, "This booking has no pending refund.", 404);
+    await prisma.$transaction([
+      prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: "REFUNDED" },
+      }),
+      prisma.adminAction.create({
+        data: {
+          adminId: u.id,
+          targetId: id,
+          action: "REFUND_CLOSED",
+          note: note || "Closed by admin",
+        },
+      }),
+    ]);
+    return {};
+  }
+  if (action === "DELETE") {
+    assert(b.confirm === "DELETE", "Type DELETE to confirm.");
+    const target = await prisma.user.findUnique({
+      where: { id },
+      include: { clientProfile: true, trainerProfile: true },
+    });
+    assert(target && target.role !== "ADMIN", "Account not found.", 404);
+    assert(
+      (await blockingBookings(target, false)) === 0,
+      "This account has confirmed or in-progress sessions. Cancel them first.",
+      409,
+    );
+    await eraseAccount(target);
+    await prisma.adminAction.create({
+      data: { adminId: u.id, targetId: id, action: "DELETE", note },
+    });
+    return {};
+  }
   await prisma.$transaction(async (tx) => {
     const target = await tx.user.findUnique({
       where: { id },

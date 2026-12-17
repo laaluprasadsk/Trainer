@@ -1534,6 +1534,71 @@ try {
     (await api("/api/trainers/slots", { cookie: t1.cookie })).status === 401,
     "suspension invalidates active sessions",
   );
+  // Admin settles a refund that can't go through Razorpay, then deletes the account.
+  const stuck = await db.payment.findFirst({
+    where: { booking: { trainerId: trainer.id } },
+  });
+  await db.payment.update({
+    where: { id: stuck.id },
+    data: { status: "REFUND_PENDING" },
+  });
+  check(
+    (
+      await api("/api/admin", {
+        cookie: a.cookie,
+        method: "POST",
+        data: { id: stuck.bookingId, action: "CLOSE_REFUND", note: "Test payment" },
+      })
+    ).status === 200 &&
+      (await db.payment.findUnique({ where: { id: stuck.id } })).status ===
+        "REFUNDED",
+    "admin can mark a stuck refund as settled",
+  );
+  check(
+    (
+      await api("/api/admin", {
+        cookie: c1.cookie,
+        method: "POST",
+        data: { id: t1.json.user.id, action: "DELETE", confirm: "DELETE" },
+      })
+    ).status === 403,
+    "only admins can delete other accounts",
+  );
+  check(
+    (
+      await api("/api/admin", {
+        cookie: a.cookie,
+        method: "POST",
+        data: { id: t1.json.user.id, action: "DELETE" },
+      })
+    ).status === 400,
+    "admin delete requires typing DELETE",
+  );
+  await db.booking.updateMany({
+    where: {
+      trainerId: trainer.id,
+      status: { in: ["CONFIRMED", "IN_PROGRESS", "DISPUTED"] },
+    },
+    data: { status: "COMPLETED" },
+  });
+  const adminDelete = await api("/api/admin", {
+    cookie: a.cookie,
+    method: "POST",
+    data: { id: t1.json.user.id, action: "DELETE", confirm: "DELETE" },
+  });
+  const erased = await db.user.findUnique({
+    where: { id: t1.json.user.id },
+    include: { trainerProfile: true },
+  });
+  const adminList = await api("/api/admin", { cookie: a.cookie });
+  check(
+    adminDelete.status === 200 &&
+      erased.email.endsWith("@deleted.invalid") &&
+      erased.trainerProfile.isPublished === false &&
+      erased.trainerProfile.firstName === "Deleted" &&
+      !adminList.json.users.some((x) => x.id === t1.json.user.id),
+    "admin can delete a trainer account",
+  );
   check(
     (await api("/api/auth/logout", { cookie: c1.cookie, method: "POST" }))
       .status === 200,
