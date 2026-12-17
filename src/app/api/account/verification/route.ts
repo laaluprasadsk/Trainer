@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { api, assert, body, text } from "@/lib/http";
 import { digest, rateLimit, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { msg91, sendEmail, smsConfigured } from "@/lib/messaging";
+import { msg91, sendEmail, smsConfigured, smsEnabled } from "@/lib/messaging";
 export const GET = api(async () => {
   const user = await requireUser();
   return {
@@ -10,6 +10,7 @@ export const GET = api(async () => {
     phone: user.phoneNumber,
     emailVerified: !!user.emailVerifiedAt,
     phoneVerified: !!user.phoneVerifiedAt,
+    phoneRequired: smsEnabled(),
   };
 });
 export const POST = api(async (req) => {

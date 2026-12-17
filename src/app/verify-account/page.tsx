@@ -12,6 +12,7 @@ export default function VerificationPage() {
     phone: string;
     emailVerified: boolean;
     phoneVerified: boolean;
+    phoneRequired: boolean;
   }>("/api/account/verification");
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export default function VerificationPage() {
   return (
     <Shell
       title="Verify your account"
-      subtitle="Verify your email and mobile number before booking."
+      subtitle="Verify your account before booking."
     >
       <Notice error={failure || error} message={message} />
       {loading && <p>Loading verification status…</p>}
@@ -74,40 +75,44 @@ export default function VerificationPage() {
               </div>
             )}
           </section>
-          <section className="space-y-3">
-            <h2 className="font-semibold">Mobile: {data.phone}</h2>
-            <p>{data.phoneVerified ? "Verified" : "Not verified"}</p>
-            {!data.phoneVerified && (
-              <>
-                <button
-                  className="rounded-lg border p-3"
-                  disabled={busy}
-                  onClick={() => act("SEND_PHONE")}
-                >
-                  Send verification code
-                </button>
-                <label className="block">
-                  Six-digit code
-                  <input
-                    className="mt-2 block w-full rounded-lg border p-3"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={otp}
-                    pattern="[0-9]{6}"
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                  />
-                </label>
-                <button
-                  className="rounded-lg bg-emerald-700 p-3 text-white"
-                  disabled={busy || otp.length !== 6}
-                  onClick={() => act("VERIFY_PHONE")}
-                >
-                  Verify phone
-                </button>
-              </>
-            )}
-          </section>
+          {data.phoneRequired && (
+            <section className="space-y-3">
+              <h2 className="font-semibold">Mobile: {data.phone}</h2>
+              <p>{data.phoneVerified ? "Verified" : "Not verified"}</p>
+              {!data.phoneVerified && (
+                <>
+                  <button
+                    className="rounded-lg border p-3"
+                    disabled={busy}
+                    onClick={() => act("SEND_PHONE")}
+                  >
+                    Send verification code
+                  </button>
+                  <label className="block">
+                    Six-digit code
+                    <input
+                      className="mt-2 block w-full rounded-lg border p-3"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={otp}
+                      pattern="[0-9]{6}"
+                      onChange={(e) =>
+                        setOtp(e.target.value.replace(/\D/g, ""))
+                      }
+                    />
+                  </label>
+                  <button
+                    className="rounded-lg bg-emerald-700 p-3 text-white"
+                    disabled={busy || otp.length !== 6}
+                    onClick={() => act("VERIFY_PHONE")}
+                  >
+                    Verify phone
+                  </button>
+                </>
+              )}
+            </section>
+          )}
         </div>
       )}
     </Shell>

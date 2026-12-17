@@ -54,6 +54,9 @@ export async function sendEmail(
   return result.id as string;
 }
 
+/** True when phone OTP over SMS is set up. Without it, only email verification is required. */
+export const smsEnabled = () => !!process.env.MSG91_AUTH_KEY;
+
 export function smsConfigured() {
   assert(
     process.env.MSG91_AUTH_KEY,
