@@ -1,383 +1,433 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
-import {
-  ArrowRight,
-  BadgeCheck,
-  CalendarClock,
-  ChevronRight,
-  CreditCard,
-  Dumbbell,
-  HeartPulse,
-  KeyRound,
-  MapPin,
-  ShieldCheck,
-  Sparkles,
-  Star,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
+import { Check } from "lucide-react";
 import { FeaturedTrainers } from "@/components/FeaturedTrainers";
 import { Logo } from "@/components/Logo";
 import { Navbar } from "@/components/layout/Navbar";
-import {
-  Aurora,
-  FadeIn,
-  GlowBorder,
-  Marquee,
-  OtpDemo,
-  RevealWords,
-  RotatingWord,
-  SpotlightCard,
-} from "@/components/landing/effects";
+import { SERVICE_AREAS } from "@/lib/service-areas";
+import { CERT_BONUS, MAX_CERT_BONUS, PRICE_TIERS } from "@/lib/pricing";
 
-const AREAS = [
-  ["indiranagar", "Indiranagar, Bengaluru"],
-  ["koramangala", "Koramangala, Bengaluru"],
-  ["hsr", "HSR Layout, Bengaluru"],
-  ["whitefield", "Whitefield, Bengaluru"],
-];
+/**
+ * Goals are colour-coded like competition bumper plates. The colour follows a
+ * goal everywhere on the page, so it carries meaning rather than decoration.
+ */
 const GOALS = [
-  "Strength & Conditioning",
-  "Hypertrophy",
-  "Fat Loss",
-  "Yoga",
-  "Calisthenics",
+  { name: "Strength & Conditioning", plate: "bg-plate-red" },
+  { name: "Hypertrophy", plate: "bg-plate-blue" },
+  { name: "Fat Loss", plate: "bg-plate-yellow" },
+  { name: "Calisthenics", plate: "bg-plate-green" },
+  { name: "Yoga", plate: "bg-plate-white ring-1 ring-rubber/25" },
+  { name: "Post-Rehab", plate: "bg-plate-grey" },
+] as const;
+
+const TIER_PLATES = [
+  "bg-plate-red",
+  "bg-plate-blue",
+  "bg-plate-yellow",
+  "bg-plate-green",
 ];
 
-const STEPS = [
+const shortArea = (a: string) => a.replace(", Bengaluru", "");
+
+/** A stable 4-digit preview code for the chosen area and goal. */
+function previewCode(seed: string) {
+  let h = 7;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+  return String(1000 + (h % 9000))
+    .split("")
+    .map(Number);
+}
+
+function Plate({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-block h-3.5 w-3.5 shrink-0 rounded-full ${className}`}
+    />
+  );
+}
+
+/** One odometer wheel: the digit rolls into place on load and on every change. */
+function Wheel({ digit, delay }: { digit: number; delay: number }) {
+  return (
+    <span className="relative inline-block h-[1em] w-[0.62em] overflow-hidden">
+      <motion.span
+        className="absolute inset-x-0 top-0 flex flex-col"
+        initial={{ y: "0em" }}
+        animate={{ y: `-${digit + 10}em` }}
+        transition={{ duration: 1.1, delay, ease: [0.2, 0.8, 0.2, 1] }}
+      >
+        {Array.from({ length: 20 }, (_, i) => (
+          <span key={i} className="block h-[1em] text-center leading-none">
+            {i % 10}
+          </span>
+        ))}
+      </motion.span>
+    </span>
+  );
+}
+
+function SessionTicket({ area, goal }: { area: string; goal: string }) {
+  const code = useMemo(() => previewCode(area + goal), [area, goal]);
+  const plate = GOALS.find((g) => g.name === goal)?.plate ?? "bg-plate-grey";
+  return (
+    <div className="relative min-w-0 rounded-[28px] bg-rubber p-7 text-chalk shadow-[0_30px_60px_-30px_rgba(30,36,33,0.6)] sm:p-9">
+      {/* Ticket notches */}
+      <span
+        aria-hidden
+        className="absolute -left-3 top-[58%] h-6 w-6 rounded-full bg-chalk"
+      />
+      <span
+        aria-hidden
+        className="absolute -right-3 top-[58%] h-6 w-6 rounded-full bg-chalk"
+      />
+      <p className="text-sm text-chalk/60">Your next session</p>
+      <p className="mt-1 font-display text-4xl font-extrabold leading-none tracking-tight">
+        Tomorrow, 6:30 AM
+      </p>
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+        <div>
+          <dt className="text-chalk/55">Where</dt>
+          <dd className="mt-0.5 font-semibold">{shortArea(area)}</dd>
+        </div>
+        <div>
+          <dt className="text-chalk/55">Length</dt>
+          <dd className="mt-0.5 font-semibold">60 minutes</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-chalk/55">Focus</dt>
+          <dd className="mt-0.5 flex items-center gap-2 font-semibold">
+            <Plate className={plate} />
+            {goal}
+          </dd>
+        </div>
+      </dl>
+      <div
+        aria-hidden
+        className="my-7 border-t-2 border-dashed border-chalk/15"
+      />
+      <p className="text-sm text-chalk/60">Session code</p>
+      <p
+        className="mt-2 flex gap-1.5 font-display text-6xl font-black leading-none text-bolt sm:gap-2 sm:text-8xl"
+        aria-label={`Example session code ${code.join(" ")}`}
+      >
+        {code.map((d, i) => (
+          <span
+            key={`${area}-${goal}-${i}`}
+            className="rounded-xl bg-chalk/[0.06] px-1.5 py-2"
+          >
+            <Wheel digit={d} delay={0.15 * i} />
+          </span>
+        ))}
+      </p>
+      <p className="mt-5 max-w-xs text-sm leading-relaxed text-chalk/65">
+        Your code appears after you pay. The trainer can only start the session
+        once you share it at the door.
+      </p>
+    </div>
+  );
+}
+
+const TIMELINE = [
   {
-    icon: MapPin,
-    title: "Find a verified coach",
-    body: "Filter by area, goal, price and rating. Every trainer's certificates are checked before they go live.",
+    time: "9:40 PM",
+    title: "Pick a coach and a slot",
+    body: "Filter by area and goal, read reviews, and choose a free hour from the trainer's own calendar.",
   },
   {
-    icon: CalendarClock,
-    title: "Book a real slot",
-    body: "Pick a time from the trainer's live calendar, choose home or gym, and pay securely with Razorpay.",
+    time: "9:42 PM",
+    title: "Pay with UPI or card",
+    body: "Razorpay handles the payment. Trainrr holds it until your session actually happens.",
   },
   {
-    icon: KeyRound,
-    title: "Start with your code",
-    body: "You get a 4-digit session code. Your trainer enters it when you meet, so every session is verified in person.",
+    time: "6:30 AM",
+    title: "Share your code",
+    body: "Your trainer arrives, you read out your 4-digit code, and the session starts.",
+  },
+  {
+    time: "7:30 AM",
+    title: "Rate the session",
+    body: "Only people who finished a session can review it, so every rating is real.",
+  },
+];
+
+const PROMISES = [
+  {
+    title: "A person checks every certificate",
+    body: "Trainers upload their certifications and ID. Our team reviews them before anyone can book.",
+  },
+  {
+    title: "Your money waits until you meet",
+    body: "Payment is held until the session starts. Cancel 24 hours ahead and you get a full refund.",
+  },
+  {
+    title: "Prices you can see upfront",
+    body: "Trainrr sets session prices from experience and verified certificates. No haggling, no surprises.",
+  },
+  {
+    title: "A health check before the first rep",
+    body: "A one-minute PAR-Q screening tells your coach what to watch for.",
+    href: "/parq",
+    cta: "Take the health check",
   },
 ];
 
 export default function HomePage() {
-  const [area, setArea] = useState(AREAS[0][0]);
-  const [goal, setGoal] = useState(GOALS[0]);
+  const [area, setArea] = useState<string>(SERVICE_AREAS[0]);
+  const [goal, setGoal] = useState<string>(GOALS[0].name);
+  const top = PRICE_TIERS[0].base;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[#040d0a] font-sans text-white">
+      <div className="flex min-h-screen flex-col bg-chalk font-sans text-rubber">
         <Navbar />
 
-        {/* Hero */}
-        <section className="relative overflow-hidden px-4 pb-24 pt-20 sm:px-6 sm:pt-28">
-          <Aurora />
-          <div className="relative z-10 mx-auto max-w-6xl text-center">
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur"
-            >
-              <Sparkles className="h-4 w-4 text-lime-300" />
-              Certified personal trainers in Bengaluru
-            </motion.div>
+        {/* Hero: the headline makes the promise, the ticket shows it working. */}
+        <section className="px-4 pb-20 pt-12 sm:px-8 sm:pt-20">
+          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+            <div className="min-w-0">
+              <h1 className="font-display text-[clamp(3.5rem,9vw,7.75rem)] font-black uppercase leading-[0.86] tracking-[-0.01em]">
+                A certified coach at your door by 6 AM
+              </h1>
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-steel">
+                Book verified personal trainers for home, clubhouse or gym
+                sessions across Bengaluru. Every session starts with a code only
+                you hold.
+              </p>
 
-            <h1 className="mx-auto mt-8 max-w-5xl text-5xl font-black leading-[1.05] tracking-tight sm:text-7xl">
-              <RevealWords text="Your personal trainer for" />
-              <br />
-              <RotatingWord
-                words={[
-                  "fat loss.",
-                  "strength.",
-                  "yoga.",
-                  "calisthenics.",
-                  "your schedule.",
-                ]}
-              />
-            </h1>
+              <form
+                action="/trainers"
+                className="mt-10 max-w-2xl rounded-[24px] bg-white p-5 shadow-[0_1px_0_rgba(30,36,33,0.08)] ring-1 ring-rubber/10 sm:p-6"
+              >
+                <label className="block text-sm font-semibold" htmlFor="area">
+                  Your area
+                </label>
+                <select
+                  id="area"
+                  name="location"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-rubber/15 bg-chalk px-4 py-3 text-base font-semibold"
+                >
+                  {SERVICE_AREAS.map((a) => (
+                    <option key={a} value={a}>
+                      {shortArea(a)}
+                    </option>
+                  ))}
+                </select>
 
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
-              className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-emerald-50/70 sm:text-lg"
-            >
-              Book 1-on-1 sessions at your home, clubhouse or gym. Verified
-              coaches, secure payments, and every session confirmed with a code
-              only you hold.
-            </motion.p>
+                <fieldset className="mt-5">
+                  <legend className="text-sm font-semibold">
+                    What do you want to work on?
+                  </legend>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {GOALS.map((g) => {
+                      const on = goal === g.name;
+                      return (
+                        <label
+                          key={g.name}
+                          className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-rubber ${
+                            on
+                              ? "border-rubber bg-rubber text-chalk"
+                              : "border-rubber/15 bg-chalk hover:border-rubber/40"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="specialization"
+                            value={g.name}
+                            checked={on}
+                            onChange={() => setGoal(g.name)}
+                            className="sr-only"
+                          />
+                          <Plate className={g.plate} />
+                          {g.name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
-            {/* Search */}
-            <motion.div
-              initial={{ opacity: 0, y: 30, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ delay: 0.8, duration: 0.6, ease: "easeOut" }}
-              className="mx-auto mt-12 max-w-3xl"
-            >
-              <GlowBorder>
-                <div className="flex flex-col items-stretch gap-3 p-3 text-left sm:flex-row sm:items-end sm:p-4">
-                  <label className="flex-1">
-                    <span className="mb-1 flex items-center gap-1 px-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200/60">
-                      <MapPin className="h-3.5 w-3.5 text-emerald-400" /> Area
-                    </span>
-                    <select
-                      value={area}
-                      onChange={(e) => setArea(e.target.value)}
-                      className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white outline-none focus:border-emerald-400"
-                    >
-                      {AREAS.map(([v, l]) => (
-                        <option key={v} value={v} className="text-slate-900">
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex-1">
-                    <span className="mb-1 flex items-center gap-1 px-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200/60">
-                      <Dumbbell className="h-3.5 w-3.5 text-emerald-400" /> Goal
-                    </span>
-                    <select
-                      value={goal}
-                      onChange={(e) => setGoal(e.target.value)}
-                      className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white outline-none focus:border-emerald-400"
-                    >
-                      {GOALS.map((g) => (
-                        <option key={g} value={g} className="text-slate-900">
-                          {g}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <motion.div
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    <Link
-                      href={`/trainers?location=${area}&specialization=${encodeURIComponent(goal)}`}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-lime-300 px-7 py-3.5 text-sm font-extrabold text-emerald-950 shadow-[0_0_40px_-10px_rgba(132,204,22,0.8)]"
-                    >
-                      Find coaches <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </motion.div>
-                </div>
-              </GlowBorder>
-            </motion.div>
+                <button
+                  type="submit"
+                  className="mt-6 w-full rounded-xl bg-rubber px-6 py-4 text-base font-bold text-chalk transition-colors hover:bg-black sm:w-auto"
+                >
+                  Find coaches in {shortArea(area)}
+                </button>
+              </form>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.1 }}
-              className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-emerald-50/70"
-            >
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-emerald-400" /> Credentials
-                reviewed
-              </span>
-              <span className="flex items-center gap-2">
-                <Star className="h-5 w-5 fill-amber-400 text-amber-400" />{" "}
-                Reviews from real sessions
-              </span>
-              <span className="flex items-center gap-2">
-                <KeyRound className="h-5 w-5 text-emerald-400" /> OTP-verified
-                sessions
-              </span>
-            </motion.div>
+            <SessionTicket area={area} goal={goal} />
           </div>
         </section>
 
-        <div className="border-y border-white/5 py-6">
-          <Marquee
-            items={[
-              "Fat loss",
-              "Strength & conditioning",
-              "Hypertrophy",
-              "Yoga",
-              "Calisthenics",
-              "Mobility",
-              "Home sessions",
-              "Clubhouse gyms",
-              "Morning slots",
-              "Evening slots",
-            ]}
-          />
-        </div>
-
-        {/* Featured trainers keep their light card style on a soft panel */}
-        <div className="bg-[#f4f8f6] text-slate-900">
+        {/* Featured trainers */}
+        <div className="border-y border-rubber/10 bg-white">
           <FeaturedTrainers />
         </div>
 
-        {/* How it works */}
-        <section className="relative px-4 py-24 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <FadeIn className="text-center">
-              <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-emerald-400">
-                How it works
-              </p>
-              <h2 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
-                Three steps to your first session
+        {/* How a session works: a real sequence, so the clock times are the markers. */}
+        <section className="px-4 py-24 sm:px-8">
+          <div className="mx-auto max-w-7xl">
+            <h2 className="max-w-3xl font-display text-5xl font-black uppercase leading-[0.92] sm:text-6xl">
+              From booking to your first set in one night&apos;s sleep
+            </h2>
+            <ol className="mt-14 grid gap-10 md:grid-cols-4 md:gap-6">
+              {TIMELINE.map((step) => (
+                <li key={step.time} className="border-t-2 border-rubber pt-5">
+                  <p className="font-display text-3xl font-extrabold tabular-nums">
+                    {step.time}
+                  </p>
+                  <h3 className="mt-3 text-lg font-bold">{step.title}</h3>
+                  <p className="mt-2 max-w-xs leading-relaxed text-steel">
+                    {step.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Pricing: the real tiers from the platform's pricing rules. */}
+        <section className="bg-chalk-deep px-4 py-24 sm:px-8">
+          <div className="mx-auto grid max-w-7xl gap-14 lg:grid-cols-[1fr_1.3fr]">
+            <div>
+              <h2 className="font-display text-5xl font-black uppercase leading-[0.92] sm:text-6xl">
+                What an hour costs
               </h2>
-            </FadeIn>
-            <div className="mt-14 grid gap-6 md:grid-cols-3">
-              {STEPS.map((s, i) => (
-                <FadeIn key={s.title} delay={i * 0.12}>
-                  <SpotlightCard className="h-full p-8">
-                    <div className="flex items-center justify-between">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
-                        <s.icon className="h-6 w-6" />
-                      </span>
-                      <span className="font-mono text-5xl font-black text-white/5">
-                        0{i + 1}
-                      </span>
-                    </div>
-                    <h3 className="mt-6 text-xl font-bold">{s.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-emerald-50/60">
-                      {s.body}
+              <p className="mt-6 max-w-md text-lg leading-relaxed text-steel">
+                Trainrr sets every price from the trainer&apos;s experience.
+                Each approved certificate adds ₹{CERT_BONUS}, up to ₹
+                {MAX_CERT_BONUS}. You see the final price before you pay.
+              </p>
+            </div>
+            <ul
+              className="self-end"
+              aria-label="Session price by trainer experience"
+            >
+              {[...PRICE_TIERS].reverse().map((t, i) => (
+                <li
+                  key={t.label}
+                  className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-4 border-t border-rubber/15 py-5 sm:grid-cols-[8rem_1fr_auto] sm:gap-6"
+                >
+                  <span className="text-lg font-semibold">{t.label}</span>
+                  <span aria-hidden className="h-4">
+                    <span
+                      className={`block h-4 rounded-full ${TIER_PLATES[TIER_PLATES.length - 1 - i]}`}
+                      style={{ width: `${(t.base / top) * 100}%` }}
+                    />
+                  </span>
+                  <span className="text-right font-display text-3xl font-black tabular-nums sm:text-4xl">
+                    ₹{t.base.toLocaleString("en-IN")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Promises */}
+        <section className="px-4 py-24 sm:px-8">
+          <div className="mx-auto max-w-7xl">
+            <h2 className="max-w-3xl font-display text-5xl font-black uppercase leading-[0.92] sm:text-6xl">
+              Why people trust a stranger in their living room
+            </h2>
+            <div className="mt-14 grid gap-x-16 gap-y-12 md:grid-cols-2">
+              {PROMISES.map((p) => (
+                <div key={p.title} className="flex gap-4">
+                  <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-rubber text-chalk">
+                    <Check className="h-4 w-4" strokeWidth={3} />
+                  </span>
+                  <div>
+                    <h3 className="text-xl font-bold">{p.title}</h3>
+                    <p className="mt-2 max-w-md leading-relaxed text-steel">
+                      {p.body}
                     </p>
-                  </SpotlightCard>
-                </FadeIn>
+                    {p.href && (
+                      <Link
+                        href={p.href}
+                        className="mt-3 inline-block font-semibold underline decoration-2 underline-offset-4 hover:decoration-plate-green"
+                      >
+                        {p.cta}
+                      </Link>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Bento: trust features */}
-        <section className="px-4 pb-24 sm:px-6">
-          <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
-            <FadeIn className="md:col-span-2">
-              <SpotlightCard className="h-full p-8 sm:p-10">
-                <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-lime-300">
-                  Session code
-                </p>
-                <h3 className="mt-3 max-w-md text-3xl font-black tracking-tight">
-                  No code, no session. Your money is protected.
-                </h3>
-                <p className="mt-3 max-w-lg text-sm leading-relaxed text-emerald-50/60">
-                  After you pay, your booking page shows a private 4-digit code.
-                  The trainer can only start the session after you share it in
-                  person.
-                </p>
-                <div className="mt-8">
-                  <OtpDemo />
-                </div>
-              </SpotlightCard>
-            </FadeIn>
-            <FadeIn delay={0.1}>
-              <SpotlightCard className="h-full p-8">
-                <BadgeCheck className="h-8 w-8 text-emerald-300" />
-                <h3 className="mt-5 text-xl font-bold">
-                  Verified coaches only
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-emerald-50/60">
-                  We review certificates before a trainer appears in search.
-                </p>
-              </SpotlightCard>
-            </FadeIn>
-            <FadeIn delay={0.15}>
-              <SpotlightCard className="h-full p-8">
-                <CreditCard className="h-8 w-8 text-emerald-300" />
-                <h3 className="mt-5 text-xl font-bold">Secure payments</h3>
-                <p className="mt-2 text-sm leading-relaxed text-emerald-50/60">
-                  Pay with UPI, cards or netbanking through Razorpay.
-                </p>
-              </SpotlightCard>
-            </FadeIn>
-            <FadeIn delay={0.2}>
-              <SpotlightCard className="h-full p-8">
-                <Star className="h-8 w-8 text-amber-300" />
-                <h3 className="mt-5 text-xl font-bold">Honest reviews</h3>
-                <p className="mt-2 text-sm leading-relaxed text-emerald-50/60">
-                  Only clients who finished a session can leave a rating.
-                </p>
-              </SpotlightCard>
-            </FadeIn>
-            <FadeIn delay={0.25}>
-              <SpotlightCard className="h-full p-8">
-                <HeartPulse className="h-8 w-8 text-rose-300" />
-                <h3 className="mt-5 text-xl font-bold">Health check first</h3>
-                <p className="mt-2 text-sm leading-relaxed text-emerald-50/60">
-                  A 1-minute PAR-Q screening helps your coach train you safely.
-                </p>
-                <Link
-                  href="/parq"
-                  className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-emerald-300 hover:text-emerald-200"
-                >
-                  Take the screening <ChevronRight className="h-4 w-4" />
-                </Link>
-              </SpotlightCard>
-            </FadeIn>
+        {/* Areas */}
+        <section className="border-t border-rubber/10 px-4 py-20 sm:px-8">
+          <div className="mx-auto max-w-7xl">
+            <h2 className="font-display text-4xl font-black uppercase sm:text-5xl">
+              Training in 12 neighbourhoods
+            </h2>
+            <ul className="mt-8 flex flex-wrap gap-x-3 gap-y-3">
+              {SERVICE_AREAS.map((a) => (
+                <li key={a}>
+                  <Link
+                    href={`/trainers?location=${encodeURIComponent(a)}`}
+                    className="inline-block rounded-full border border-rubber/20 px-4 py-2 font-semibold transition-colors hover:border-rubber hover:bg-rubber hover:text-chalk"
+                  >
+                    {shortArea(a)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-steel">More of Bengaluru is on the way.</p>
           </div>
         </section>
 
-        {/* Trainer CTA */}
-        <section className="px-4 pb-28 sm:px-6">
-          <FadeIn className="mx-auto max-w-6xl">
-            <GlowBorder>
-              <div className="relative overflow-hidden px-8 py-14 sm:px-14">
-                <div
-                  aria-hidden
-                  className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lime-400/20 blur-3xl"
-                />
-                <div className="relative grid items-center gap-10 md:grid-cols-[1.4fr_1fr]">
-                  <div>
-                    <p className="text-xs font-extrabold uppercase tracking-[0.25em] text-lime-300">
-                      For trainers
-                    </p>
-                    <h2 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
-                      Free hours? Fill them with paying clients.
-                    </h2>
-                    <p className="mt-4 max-w-xl text-emerald-50/70">
-                      Set your price, publish your free slots, and get booked by
-                      clients near you. Keep 85% of every session.
-                    </p>
-                  </div>
-                  <div className="space-y-4">
-                    {[
-                      [Wallet, "Keep 85% of your session price"],
-                      [CalendarClock, "You control your calendar"],
-                      [TrendingUp, "Build your own client base"],
-                    ].map(([Icon, label]) => {
-                      const I = Icon as typeof Wallet;
-                      return (
-                        <div
-                          key={label as string}
-                          className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold"
-                        >
-                          <I className="h-5 w-5 text-emerald-300" />
-                          {label as string}
-                        </div>
-                      );
-                    })}
-                    <motion.div
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                    >
-                      <Link
-                        href="/onboarding"
-                        className="flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-4 text-sm font-extrabold text-emerald-950"
-                      >
-                        Apply as a trainer <ArrowRight className="h-4 w-4" />
-                      </Link>
-                    </motion.div>
-                  </div>
-                </div>
-              </div>
-            </GlowBorder>
-          </FadeIn>
+        {/* Trainer recruitment */}
+        <section className="bg-rubber px-4 py-24 text-chalk sm:px-8">
+          <div className="mx-auto grid max-w-7xl items-end gap-12 lg:grid-cols-[1.4fr_1fr]">
+            <div>
+              <h2 className="font-display text-[clamp(3rem,7vw,6rem)] font-black uppercase leading-[0.88]">
+                Coach on your hours. Keep 85% of every session.
+              </h2>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-chalk/70">
+                Publish your free slots, get booked by clients near you, and get
+                paid after every session. We handle payments, reminders and
+                verification.
+              </p>
+            </div>
+            <div>
+              <ul className="space-y-3 text-lg">
+                {[
+                  "Free to join, no monthly fee",
+                  "You choose when and where you train",
+                  "Your price rises with experience and certificates",
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-3">
+                    <Check
+                      className="mt-1 h-5 w-5 shrink-0 text-bolt"
+                      strokeWidth={3}
+                    />
+                    {line}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/register?role=trainer"
+                className="mt-8 inline-block w-full rounded-xl bg-chalk px-6 py-4 text-center text-base font-bold text-rubber transition-colors hover:bg-white"
+              >
+                Apply as a trainer
+              </Link>
+            </div>
+          </div>
         </section>
 
-        <footer className="mt-auto border-t border-white/5 px-4 py-12 sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 sm:flex-row">
+        <footer className="px-4 py-12 sm:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
             <Logo className="text-lg" markClassName="h-8 w-8" />
             <nav
               aria-label="Footer"
-              className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-emerald-50/50"
+              className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-steel"
             >
               {[
                 ["/trainers", "Find trainers"],
@@ -387,18 +437,13 @@ export default function HomePage() {
                 ["/privacy", "Privacy"],
                 ["/cancellation-refunds", "Cancellation & refunds"],
                 ["/parq", "Health screening"],
-                ["/onboarding", "Trainer application"],
               ].map(([href, label]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="transition hover:text-white"
-                >
+                <Link key={href} href={href} className="hover:text-rubber">
                   {label}
                 </Link>
               ))}
             </nav>
-            <p className="text-xs text-emerald-50/40">© 2026 Trainrr</p>
+            <p className="text-sm text-steel">© 2026 Trainrr</p>
           </div>
         </footer>
       </div>

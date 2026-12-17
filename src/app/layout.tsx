@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Big_Shoulders, Figtree } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
-const jakarta = Plus_Jakarta_Sans({
+const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-jakarta",
+  variable: "--font-body",
+  display: "swap",
+});
+// Tall, condensed display face: reads like stamped plate numbers and gym signage.
+const display = Big_Shoulders({
+  subsets: ["latin"],
+  weight: ["700", "800", "900"],
+  variable: "--font-shoulders",
+  adjustFontFallback: false,
   display: "swap",
 });
 
@@ -21,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={jakarta.variable}>
+    <html lang="en" className={`${figtree.variable} ${display.variable}`}>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>
