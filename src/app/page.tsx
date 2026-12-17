@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
-import { Check, Mail, MessageCircle, Phone } from "lucide-react";
+import { Check, Mail } from "lucide-react";
 import { FeaturedTrainers } from "@/components/FeaturedTrainers";
 import { Logo } from "@/components/Logo";
 import { Navbar } from "@/components/layout/Navbar";
@@ -441,26 +441,6 @@ export default function HomePage() {
                   >
                     <Mail className="h-5 w-5 text-bolt" />
                     laaluprasadsk@gmail.com
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="tel:+917019493504"
-                    className="inline-flex items-center gap-3 rounded-xl border-2 border-rubber px-5 py-3 font-semibold transition-colors hover:bg-rubber hover:text-chalk"
-                  >
-                    <Phone className="h-5 w-5" />
-                    +91 70194 93504
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://wa.me/917019493504"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-3 rounded-xl border-2 border-rubber px-5 py-3 font-semibold transition-colors hover:bg-plate-green hover:border-plate-green hover:text-chalk"
-                  >
-                    <MessageCircle className="h-5 w-5" />
-                    WhatsApp
                   </a>
                 </li>
               </ul>
